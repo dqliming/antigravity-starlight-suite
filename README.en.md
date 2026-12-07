@@ -155,8 +155,13 @@ node scripts/launch-starlight.mjs --bundle dist/custom.js
 ## 🗺️ Roadmap (`v0.2+`)
 
 - ✅ **4-Tier Dynamic Sky (`Soft` / `Vivid` / `Starburst` / `Off`) + Showcase Mode + 8-State Almanac**: live in `v0.2-rc1`!
-- **Hybrid Micro-Motion Character Mode**: optional loop-locked subtle hair/eyelash motion overlay.
-- **Community Skin Packs**: easy drop-in custom wallpaper/pet manifest support.
+- ✅ **Windows GUI Installer + 4-Slot Wallpaper Studio + Full EN/`zh-CN` Runtime + `--no-skin` Mode + Continuous Pet Size Slider (`72–225px`)**: live in `v0.2-rc2` – `v0.2-rc3`!
+- **🚀 Built-in Startup Splash Animations (Multi-Preset)**: selectable Launch (`Antigravity GO!!!` rocket liftoff) and Crash (`Antigravity, DOWN!` `biu~boom!!!`) splash screens with instant skip/toggle support.
+- **💥 Playful Error Easter-Egg FX (Optional Toggle)**: optional lightweight `biu~boom!!!` animation on service overload or error banners to make debugging less stressful.
+- **🐱 Starlight Cat Pet 2.0 (HD Turnaround & Live State Sync)**: multi-frame animations built from high-res turnaround sheets — gentle idle breathing, focused coding while AI is generating, and automatic `DeepSleep...` napping when idle.
+- **🌀 Chaos / Joke Easter-Egg Skin Tier (Opt-in)**: dark-red space-rift starfield particles + playful status captions (`Deep Unhinging...` / `Resting...`, strictly opt-in and off by default).
+- **✨ Hybrid Micro-Motion Character Mode**: optional loop-locked subtle hair/eyelash motion overlay.
+- **🎨 Full Community Theme & Pet Pack Spec**: extend the 4-slot wallpaper config to support one-click drop-in custom pet sprites and sound packs.
 
 ---
 
