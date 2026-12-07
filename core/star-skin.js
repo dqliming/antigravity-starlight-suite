@@ -346,21 +346,32 @@
         box-shadow: none !important;
       }
       html.agy-star-on .surface-composer {
-        background-color: var(--agy-star-composer-bg) !important;
-        background-image: none !important;
-        backdrop-filter: blur(3px) saturate(112%) !important;
-        -webkit-backdrop-filter: blur(3px) saturate(112%) !important;
+        background-color: transparent !important;
+        background-image: linear-gradient(180deg, var(--agy-star-composer-bg) 0%, var(--agy-star-composer-bg-bottom) 100%) !important;
+        backdrop-filter: blur(10px) saturate(124%) !important;
+        -webkit-backdrop-filter: blur(10px) saturate(124%) !important;
         border: 1px solid var(--agy-star-composer-border) !important;
         border-radius: 20px !important;
         box-shadow: 0 3px 14px var(--agy-star-shadow) !important;
+        --muted-foreground: var(--agy-star-composer-muted);
+        --secondary-foreground: var(--agy-star-composer-ink);
+      }
+      html.agy-star-on .surface-composer :is(.text-muted-foreground, [class*="text-muted"]) {
+        color: var(--agy-star-composer-muted) !important;
+      }
+      html.agy-star-on .surface-composer :is(button, [role="button"]):not([disabled]):not([class*="bg-white"]):not([class*="bg-foreground"]):not([class*="bg-primary"]) {
+        text-shadow: var(--agy-star-composer-text-shadow);
+      }
+      html.agy-star-on .surface-composer :is(button, [role="button"]):not([disabled]):not([class*="bg-white"]):not([class*="bg-foreground"]):not([class*="bg-primary"]) svg {
+        filter: var(--agy-star-composer-icon-shadow);
       }
       html.agy-star-on .surface-composer::before,
       html.agy-star-on .surface-composer::after,
-      html.agy-star-on .surface-composer *:not([role="menu"]):not([role="listbox"]):not(button[type="submit"]):not(button[aria-label*="Send"]):not(button[aria-label*="发送"])::before,
-      html.agy-star-on .surface-composer *:not([role="menu"]):not([role="listbox"]):not(button[type="submit"]):not(button[aria-label*="Send"]):not(button[aria-label*="发送"])::after {
+      html.agy-star-on .surface-composer *:not([role="menu"]):not([role="listbox"]):not(button):not(button *):not([role="button"]):not([role="button"] *)::before,
+      html.agy-star-on .surface-composer *:not([role="menu"]):not([role="listbox"]):not(button):not(button *):not([role="button"]):not([role="button"] *)::after {
         background: transparent !important;
       }
-      html.agy-star-on .surface-composer :is(.surface-composer-card, form, textarea, [contenteditable="true"], div, section):not([role="menu"]):not([role="listbox"]) {
+      html.agy-star-on .surface-composer :is(.surface-composer-card, form, textarea, [contenteditable="true"], div, section):not([role="menu"]):not([role="listbox"]):not(button):not(button *):not([role="button"]):not([role="button"] *) {
         background-color: transparent !important;
         background-image: none !important;
         backdrop-filter: none !important;
@@ -765,7 +776,12 @@
       html.style.setProperty('--agy-star-accent', '#c2a6ff');
       html.style.setProperty('--agy-star-border', 'rgba(182, 156, 248, 0.18)');
       html.style.setProperty('--agy-star-popover-bg', 'rgba(20, 16, 36, 0.94)');
-      html.style.setProperty('--agy-star-composer-bg', `rgba(18, 14, 34, ${sc(lightOnDark ? 0.16 : 0.08)})`);
+      html.style.setProperty('--agy-star-composer-bg', `rgba(18, 14, 34, ${sc(lightOnDark ? 0.24 : 0.14)})`);
+      html.style.setProperty('--agy-star-composer-bg-bottom', `rgba(14, 10, 28, ${sc(lightOnDark ? 0.42 : 0.34)})`);
+      html.style.setProperty('--agy-star-composer-ink', '#f4efff');
+      html.style.setProperty('--agy-star-composer-muted', 'rgba(236, 229, 255, 0.88)');
+      html.style.setProperty('--agy-star-composer-text-shadow', '0 1px 2px rgba(8, 5, 20, 0.58)');
+      html.style.setProperty('--agy-star-composer-icon-shadow', 'drop-shadow(0 1px 2px rgba(8, 5, 20, 0.58))');
       html.style.setProperty('--agy-star-composer-border', 'rgba(176, 152, 255, 0.44)');
       html.style.setProperty('--agy-star-bubble-bg', `rgba(30, 22, 58, ${sc(lightOnDark ? 0.30 : 0.20)})`);
       html.style.setProperty('--agy-star-bubble-border', 'rgba(186, 160, 250, 0.26)');
@@ -784,7 +800,12 @@
       html.style.setProperty('--agy-star-accent', '#8e6ce2');
       html.style.setProperty('--agy-star-border', 'rgba(150, 124, 218, 0.14)');
       html.style.setProperty('--agy-star-popover-bg', 'rgba(255, 253, 255, 0.92)');
-      html.style.setProperty('--agy-star-composer-bg', `rgba(255, 253, 255, ${sc(0.04)})`);
+      html.style.setProperty('--agy-star-composer-bg', `rgba(255, 253, 255, ${sc(darkOnLight ? 0.18 : 0.08)})`);
+      html.style.setProperty('--agy-star-composer-bg-bottom', `rgba(248, 244, 255, ${sc(darkOnLight ? 0.38 : 0.24)})`);
+      html.style.setProperty('--agy-star-composer-ink', '#1f1936');
+      html.style.setProperty('--agy-star-composer-muted', 'rgba(54, 42, 86, 0.86)');
+      html.style.setProperty('--agy-star-composer-text-shadow', '0 1px 2px rgba(255, 255, 255, 0.65)');
+      html.style.setProperty('--agy-star-composer-icon-shadow', 'drop-shadow(0 1px 2px rgba(255, 255, 255, 0.65))');
       html.style.setProperty('--agy-star-composer-border', 'rgba(142, 112, 224, 0.44)');
       html.style.setProperty('--agy-star-bubble-bg', `rgba(255, 253, 255, ${sc(0.17)})`);
       html.style.setProperty('--agy-star-bubble-border', 'rgba(168, 142, 236, 0.28)');
@@ -1128,7 +1149,7 @@
             const kind = lum < 92 ? 'primary' : 'muted';
             saved.push([el, 'data-agy-star-ink', null]);
             el.setAttribute('data-agy-star-ink', kind);
-          } else if (autoInkMode === 'to-dark' && lum > 155) {
+          } else if (autoInkMode === 'to-dark' && lum > 120) {
             const effBgLum = findOpaqueBgLum(el);
             if (effBgLum !== null && effBgLum < 80) continue;
             const kind = lum > 205 ? 'primary' : 'muted';
