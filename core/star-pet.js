@@ -8,9 +8,9 @@
   const t = (zh, en) => withZh === false ? en : zh;
   const SIZE_MIN = 72;
   const SIZE_MAX = 225;
-  const STATE_KEY = '__agyStarPetRuntimeV5_2';
+  const STATE_KEY = '__agyStarPetRuntimeV5_3';
   const PREF_KEY = 'agyStarPetPrefsV3';
-  for (const oldKey of ['__agyStarPetRuntimeV1', '__agyStarPetRuntimeV2', '__agyStarPetRuntimeV3', '__agyStarPetRuntimeV4', '__agyStarPetRuntimeV5', '__agyStarPetRuntimeV5_1', STATE_KEY]) {
+  for (const oldKey of ['__agyStarPetRuntimeV1', '__agyStarPetRuntimeV2', '__agyStarPetRuntimeV3', '__agyStarPetRuntimeV4', '__agyStarPetRuntimeV5', '__agyStarPetRuntimeV5_1', '__agyStarPetRuntimeV5_2', STATE_KEY]) {
     try { window[oldKey]?.destroy?.(); } catch (_) {}
   }
 
@@ -56,24 +56,49 @@
     t("任务完成，快夸夸我！", "Task complete. Did I do well?")
   ];
 
+  function readCookie(name) {
+    try {
+      const m = document.cookie.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
+      return m ? decodeURIComponent(m[1]) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeCookie(name, val) {
+    try {
+      document.cookie = `${name}=${encodeURIComponent(val)}; path=/; max-age=31536000; SameSite=Lax`;
+    } catch (_) {}
+  }
+
   function loadPrefs() {
     try {
-      const raw =
-        window.localStorage?.getItem(PREF_KEY) ||
-        window.localStorage?.getItem('agyStarPetPrefsV2') ||
-        window.localStorage?.getItem('agyStarPetPrefsV1');
-      if (!raw) return { ...DEFAULT_PREFS };
-      const p = JSON.parse(raw);
+      let best = null;
+      const candidates = [
+        window.localStorage?.getItem(PREF_KEY),
+        readCookie(PREF_KEY),
+        window.localStorage?.getItem('agyStarPetPrefsV2'),
+        window.localStorage?.getItem('agyStarPetPrefsV1')
+      ];
+      for (const raw of candidates) {
+        if (!raw) continue;
+        try {
+          const obj = JSON.parse(raw);
+          if (!obj || typeof obj !== 'object') continue;
+          if (!best || (Number(obj._ts) || 0) >= (Number(best._ts) || 0)) best = obj;
+        } catch (_) {}
+      }
+      if (!best) return { ...DEFAULT_PREFS };
       return {
-        visible: typeof p.visible === 'boolean' ? p.visible : DEFAULT_PREFS.visible,
-        pack: p.pack === 'coding' ? 'coding' : 'bust',
-        size: Number.isFinite(Number(p.size)) ? Math.min(SIZE_MAX, Math.max(SIZE_MIN, Math.round(Number(p.size)))) : DEFAULT_PREFS.size,
-        bubbles: typeof p.bubbles === 'boolean' ? p.bubbles : DEFAULT_PREFS.bubbles,
-        sfx: ['bubble', 'wood', 'off'].includes(p.sfx) ? p.sfx : DEFAULT_PREFS.sfx,
-        volume: Number.isFinite(Number(p.volume)) ? Math.min(100, Math.max(0, Number(p.volume))) : DEFAULT_PREFS.volume,
-        dock: ['right', 'left', 'free'].includes(p.dock) ? p.dock : DEFAULT_PREFS.dock,
-        xRatio: Number.isFinite(Number(p.xRatio)) ? Math.min(0.98, Math.max(0.02, Number(p.xRatio))) : DEFAULT_PREFS.xRatio,
-        yRatio: Number.isFinite(Number(p.yRatio)) ? Math.min(0.86, Math.max(0.08, Number(p.yRatio))) : DEFAULT_PREFS.yRatio
+        visible: typeof best.visible === 'boolean' ? best.visible : DEFAULT_PREFS.visible,
+        pack: best.pack === 'coding' ? 'coding' : 'bust',
+        size: Number.isFinite(Number(best.size)) ? Math.min(SIZE_MAX, Math.max(SIZE_MIN, Math.round(Number(best.size)))) : DEFAULT_PREFS.size,
+        bubbles: typeof best.bubbles === 'boolean' ? best.bubbles : DEFAULT_PREFS.bubbles,
+        sfx: ['bubble', 'wood', 'off'].includes(best.sfx) ? best.sfx : DEFAULT_PREFS.sfx,
+        volume: Number.isFinite(Number(best.volume)) ? Math.min(100, Math.max(0, Number(best.volume))) : DEFAULT_PREFS.volume,
+        dock: ['right', 'left', 'free'].includes(best.dock) ? best.dock : DEFAULT_PREFS.dock,
+        xRatio: Number.isFinite(Number(best.xRatio)) ? Math.min(1, Math.max(0, Number(best.xRatio))) : DEFAULT_PREFS.xRatio,
+        yRatio: Number.isFinite(Number(best.yRatio)) ? Math.min(1, Math.max(0, Number(best.yRatio))) : DEFAULT_PREFS.yRatio
       };
     } catch (_) {
       return { ...DEFAULT_PREFS };
@@ -81,7 +106,9 @@
   }
 
   function savePrefs(p) {
-    try { window.localStorage?.setItem(PREF_KEY, JSON.stringify(p)); } catch (_) {}
+    const payload = JSON.stringify({ ...p, _ts: Date.now() });
+    try { window.localStorage?.setItem(PREF_KEY, payload); } catch (_) {}
+    writeCookie(PREF_KEY, payload);
     window.dispatchEvent(new CustomEvent('agy-star-pet-state', { detail: { visible: p.visible, pack: p.pack } }));
   }
 
@@ -202,7 +229,7 @@
       }
       #agy-star-pet-host.squished #agy-star-pet-sprite {
         animation: none !important;
-        transform: scale(1.10, 0.85) translateY(5px) !important;
+        transform: scale(1.10, 0.85) !important;
         filter: drop-shadow(0 3px 8px rgba(96, 62, 185, 0.30)) !important;
       }
       #agy-star-pet-host.dragging #agy-star-pet-sprite {
@@ -373,6 +400,30 @@
         pointer-events: auto !important;
         transform: translateY(-50%) scale(1) !important;
       }
+      #agy-star-pet-host.near-bottom #agy-star-pet-menu {
+        top: auto !important;
+        bottom: 0 !important;
+        transform-origin: bottom right !important;
+        transform: scale(0.95) !important;
+      }
+      #agy-star-pet-host.near-bottom.left-side #agy-star-pet-menu {
+        transform-origin: bottom left !important;
+      }
+      #agy-star-pet-host.near-bottom.menu-open #agy-star-pet-menu {
+        transform: scale(1) !important;
+      }
+      #agy-star-pet-host.near-top #agy-star-pet-menu {
+        top: 0 !important;
+        bottom: auto !important;
+        transform-origin: top right !important;
+        transform: scale(0.95) !important;
+      }
+      #agy-star-pet-host.near-top.left-side #agy-star-pet-menu {
+        transform-origin: top left !important;
+      }
+      #agy-star-pet-host.near-top.menu-open #agy-star-pet-menu {
+        transform: scale(1) !important;
+      }
       .agy-pet-m-title {
         font-weight: 600 !important;
         font-size: 12px !important;
@@ -438,7 +489,7 @@
         50% { transform: translateY(-2.5px) scaleY(1.016); }
       }
       @keyframes agyStarPetHop {
-        0% { transform: scale(1.09, 0.86) translateY(4px); }
+        0% { transform: scale(1.09, 0.86); }
         40% { transform: scale(0.95, 1.08) translateY(-10px); }
         72% { transform: scale(1.03, 0.97) translateY(1px); }
         100% { transform: scale(1, 1) translateY(0); }
@@ -560,6 +611,7 @@
         img.className = 'agy-bust-frame' + (key === 'idle' ? ' active' : '');
         img.alt = t("星语猫娘", "Starlight cat");
         img.draggable = false;
+        img.addEventListener('load', applyPosition, { once: true });
         img.src = ASSETS['bust_' + key];
         spriteBox.appendChild(img);
         bustImgs[key] = img;
@@ -569,30 +621,48 @@
       codingImg.alt = t("敲代码星语猫娘", "Coding Starlight cat");
       codingImg.draggable = false;
       codingImg.setAttribute('data-mood', 'idle');
+      codingImg.addEventListener('load', applyPosition, { once: true });
       codingImg.src = ASSETS.coding_idle;
       spriteBox.appendChild(codingImg);
     }
     renderFrame();
   }
 
+  function getPetMetrics() {
+    const w = prefs.size;
+    const measuredH = spriteBox?.offsetHeight || hostEl?.offsetHeight || 0;
+    const fallbackRatio = prefs.pack === 'bust' ? (267 / 320) : (280 / 216);
+    const h = measuredH > 20 ? measuredH : Math.round(w * fallbackRatio);
+    return { w, h };
+  }
+
   function applyPosition() {
     if (!hostEl) return;
     const vw = window.innerWidth || 1280;
     const vh = window.innerHeight || 800;
-    const w = prefs.size;
-    const h = Math.round(w * (prefs.pack === 'bust' ? 0.84 : 1.29));
-    const top = Math.round(Math.min(vh - h - 24, Math.max(46, vh * prefs.yRatio)));
+    const { w, h } = getPetMetrics();
+    const minTop = Math.min(36, Math.max(0, vh - h));
+    const maxTop = Math.max(0, vh - h);
+    const travelY = Math.max(0, maxTop - minTop);
+    const top = prefs.yRatio >= 0.995
+      ? maxTop
+      : Math.round(Math.min(maxTop, Math.max(minTop, minTop + travelY * prefs.yRatio)));
+    const maxLeft = Math.max(0, vw - w);
     let left;
     if (prefs.dock === 'right') {
-      left = Math.max(8, vw - w - (prefs.pack === 'bust' ? 0 : 8));
+      left = Math.max(0, vw - w - (prefs.pack === 'bust' ? 0 : 4));
     } else if (prefs.dock === 'left') {
-      left = prefs.pack === 'bust' ? 0 : 8;
+      left = prefs.pack === 'bust' ? 0 : Math.min(4, maxLeft);
     } else {
-      left = Math.round(Math.min(vw - w - 4, Math.max(4, vw * prefs.xRatio)));
+      left = Math.round(Math.min(maxLeft, Math.max(0, maxLeft * prefs.xRatio)));
     }
+    const centerY = top + h / 2;
+    const menuHalf = 195;
     hostEl.style.left = `${left}px`;
     hostEl.style.top = `${top}px`;
     hostEl.classList.toggle('left-side', left + w / 2 < vw * 0.45);
+    hostEl.classList.toggle('near-bottom', vh - centerY < menuHalf && top > 48);
+    hostEl.classList.toggle('near-top', centerY < menuHalf && (vh - (top + h)) > 48);
   }
 
   function syncThemeAndMenu() {
@@ -766,10 +836,11 @@
       if (!dragMoved) return;
       const vw = window.innerWidth || 1280;
       const vh = window.innerHeight || 800;
-      const w = prefs.size;
-      const h = hostEl.offsetHeight || w;
-      const nx = Math.min(vw - w, Math.max(0, origLeft + dx));
-      const ny = Math.min(vh - h - 12, Math.max(42, origTop + dy));
+      const { w, h } = getPetMetrics();
+      const minTop = Math.min(36, Math.max(0, vh - h));
+      const maxTop = Math.max(0, vh - h);
+      const nx = Math.min(Math.max(0, vw - w), Math.max(0, origLeft + dx));
+      const ny = Math.min(maxTop, Math.max(minTop, origTop + dy));
       hostEl.style.left = `${nx}px`;
       hostEl.style.top = `${ny}px`;
       hostEl.classList.toggle('left-side', nx + w / 2 < vw * 0.45);
@@ -787,15 +858,24 @@
       const rect = hostEl.getBoundingClientRect();
       const vw = window.innerWidth || 1280;
       const vh = window.innerHeight || 800;
+      const { w, h } = getPetMetrics();
+      const maxLeft = Math.max(0, vw - w);
+      const minTop = Math.min(36, Math.max(0, vh - h));
+      const maxTop = Math.max(0, vh - h);
+      const travelY = Math.max(0, maxTop - minTop);
       if (vw - rect.right <= 28) {
         prefs.dock = 'right';
       } else if (rect.left <= 28) {
         prefs.dock = 'left';
       } else {
         prefs.dock = 'free';
-        prefs.xRatio = rect.left / vw;
+        prefs.xRatio = maxLeft > 0 ? Number((Math.min(maxLeft, Math.max(0, rect.left)) / maxLeft).toFixed(4)) : 0;
       }
-      prefs.yRatio = rect.top / vh;
+      if (maxTop - rect.top <= 16) {
+        prefs.yRatio = 1;
+      } else {
+        prefs.yRatio = travelY > 0 ? Number((Math.min(travelY, Math.max(0, rect.top - minTop)) / travelY).toFixed(4)) : 1;
+      }
       savePrefs(prefs);
       applyPosition();
     };
@@ -840,6 +920,7 @@
         if (!Number.isFinite(nextSize)) return;
         prefs.size = nextSize;
         if (spriteBox) spriteBox.style.width = `${prefs.size}px`;
+        savePrefs(prefs);
         applyPosition();
         syncThemeAndMenu();
       });
