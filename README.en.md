@@ -6,7 +6,7 @@
 
 > **License Scope**: Code is **MIT** / Character & artwork assets are **non-commercial** (see [`NOTICE.md`](./NOTICE.md)) · **Security**: Local CDP port binds strictly to **`127.0.0.1`** (never exposed to LAN or Internet)
 
-[![Version](https://img.shields.io/badge/Release-v0.2--rc3_Starburst_RC-ec4899.svg)](#v02-rc1-starburst--showcase-preview)
+[![Version](https://img.shields.io/badge/Release-v0.2.0_Starburst-ec4899.svg)](#v020-starburst--showcase-preview)
 [![License: MIT](https://img.shields.io/badge/License-MIT_(Code)-7c5cff.svg)](./LICENSE)
 [![Zero Invasive](https://img.shields.io/badge/Injection-100%25_Zero--Invasive_CDP-38bdf8.svg)](#how-it-works)
 [![i18n](https://img.shields.io/badge/Localization-Optional_zh--CN_Pack-f472b6.svg)](#installation)
@@ -26,9 +26,9 @@ English | [简体中文](./README.md)
 | :---: | :---: |
 | ![Twilight Star Sea + Vivid Preview](./docs/preview/starlight-dark-vivid.webp) | ![Lavender Star Sea + Soft Preview](./docs/preview/starlight-light-soft.webp) |
 
-### ☄️ `v0.2-rc1` Starburst & Showcase Preview
+### ☄️ `v0.2.0` Starburst & Showcase Preview
 
-> **New in `v0.2-rc1`**: **Starburst Mode** + **🎬 Showcase Recording Mode** — continuous meteor cascades, 3D helical intertwining twin/trio meteors, 7-star V-echelon formations, concurrent cinema-grade teardrop comets bursting into 137 antigravity prism stars, and direct **Full Whiteout / Soft Radiance** impact options (session-only: restarts cleanly back to Vivid!).
+> **Live in `v0.2.0`**: **Starburst Mode** + **🎬 Showcase Recording Mode** — continuous meteor cascades, 3D helical intertwining twin/trio meteors, 7-star V-echelon formations, concurrent cinema-grade teardrop comets bursting into 137 antigravity prism stars, and direct **Full Whiteout / Soft Radiance** impact options (session-only: restarts cleanly back to Vivid!).
 
 | ☄️ Cinema-Grade Grand Comet Descent (Showcase Mode) | 💥 Supernova Shockwave & Antigravity Starburst |
 | :---: | :---: |
@@ -36,7 +36,7 @@ English | [简体中文](./README.md)
 
 ---
 
-## ✨ What's Inside (`v0.2-rc3`)
+## ✨ What's Inside (`v0.2.0`)
 
 One zero-dependency, **100% non-invasive** suite that transforms Google Antigravity's desktop UI via local Chrome DevTools Protocol (CDP) runtime injection — **never touching `Antigravity.app`, `Antigravity.exe`, or `app.asar`**.
 
@@ -152,10 +152,9 @@ node scripts/launch-starlight.mjs --bundle dist/custom.js
 
 ---
 
-## 🗺️ Roadmap (`v0.2+`)
+## 🗺️ `v0.2.0` Live & `v0.3+` Roadmap
 
-- ✅ **4-Tier Dynamic Sky (`Soft` / `Vivid` / `Starburst` / `Off`) + Showcase Mode + 8-State Almanac**: live in `v0.2-rc1`!
-- ✅ **Windows GUI Installer + 4-Slot Wallpaper Studio + Full EN/`zh-CN` Runtime + `--no-skin` Mode + Continuous Pet Size Slider (`72–225px`)**: live in `v0.2-rc2` – `v0.2-rc3`!
+- ✅ **Live in `v0.2.0` Stable**: 4-Tier Dynamic Sky (`Soft` / `Vivid` / `Starburst` / `Off`) + Showcase Mode + 8-State Almanac + Windows GUI Installer (with Node sidecar exclusion, high-DPI vector chrome icons & composer Stop button fix) + 4-Slot Wallpaper Studio + Full EN/`zh-CN` Runtime + `--no-skin` Mode + Continuous Pet Size Slider (`72–225px`)!
 - **🚀 Built-in Startup Splash Animations (Multi-Preset)**: selectable Launch (`Antigravity GO!!!` rocket liftoff) and Crash (`Antigravity, DOWN!` `biu~boom!!!`) splash screens with instant skip/toggle support.
 - **💥 Playful Error Easter-Egg FX (Optional Toggle)**: optional lightweight `biu~boom!!!` animation on service overload or error banners to make debugging less stressful.
 - **🐱 Starlight Cat Pet 2.0 (HD Turnaround & Live State Sync)**: multi-frame animations built from high-res turnaround sheets — gentle idle breathing, focused coding while AI is generating, and automatic `DeepSleep...` napping when idle.
