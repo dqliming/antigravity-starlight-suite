@@ -8,9 +8,10 @@
   const { withZh = true, includeMotion = true, includePet = true, taskUiCss = '' } = config || {};
   const t = (zh, en) => withZh ? zh : en;
 
-  const STATE_KEY = '__agyStarSkinRuntimeV15_8';
+  const STATE_KEY = '__agyStarSkinRuntimeV15_15';
   const PREF_KEY = 'agyStarSkinPrefsV4';
-  for (const oldKey of ['__agyStarSkinRuntimeV1', '__agyStarSkinRuntimeV2', '__agyStarSkinRuntimeV3', '__agyStarSkinRuntimeV4', '__agyStarSkinRuntimeV5', '__agyStarSkinRuntimeV6', '__agyStarSkinRuntimeV7', '__agyStarSkinRuntimeV8', '__agyStarSkinRuntimeV9', '__agyStarSkinRuntimeV10', '__agyStarSkinRuntimeV11', '__agyStarSkinRuntimeV12', '__agyStarSkinRuntimeV13', '__agyStarSkinRuntimeV14', '__agyStarSkinRuntimeV14_1', '__agyStarSkinRuntimeV14_2', '__agyStarSkinRuntimeV14_3', '__agyStarSkinRuntimeV14_4', '__agyStarSkinRuntimeV14_5', '__agyStarSkinRuntimeV14_6', '__agyStarSkinRuntimeV14_7', '__agyStarSkinRuntimeV14_8', '__agyStarSkinRuntimeV14_9', '__agyStarSkinRuntimeV15_0', '__agyStarSkinRuntimeV15_1', '__agyStarSkinRuntimeV15_2', '__agyStarSkinRuntimeV15_3', '__agyStarSkinRuntimeV15_4', '__agyStarSkinRuntimeV15_5', '__agyStarSkinRuntimeV15_6', '__agyStarSkinRuntimeV15_7']) {
+  const SPLASH_SESSION_KEY = 'agyStarSplashPlayedV1';
+  for (const oldKey of ['__agyStarSkinRuntimeV1', '__agyStarSkinRuntimeV2', '__agyStarSkinRuntimeV3', '__agyStarSkinRuntimeV4', '__agyStarSkinRuntimeV5', '__agyStarSkinRuntimeV6', '__agyStarSkinRuntimeV7', '__agyStarSkinRuntimeV8', '__agyStarSkinRuntimeV9', '__agyStarSkinRuntimeV10', '__agyStarSkinRuntimeV11', '__agyStarSkinRuntimeV12', '__agyStarSkinRuntimeV13', '__agyStarSkinRuntimeV14', '__agyStarSkinRuntimeV14_1', '__agyStarSkinRuntimeV14_2', '__agyStarSkinRuntimeV14_3', '__agyStarSkinRuntimeV14_4', '__agyStarSkinRuntimeV14_5', '__agyStarSkinRuntimeV14_6', '__agyStarSkinRuntimeV14_7', '__agyStarSkinRuntimeV14_8', '__agyStarSkinRuntimeV14_9', '__agyStarSkinRuntimeV15_0', '__agyStarSkinRuntimeV15_1', '__agyStarSkinRuntimeV15_2', '__agyStarSkinRuntimeV15_3', '__agyStarSkinRuntimeV15_4', '__agyStarSkinRuntimeV15_5', '__agyStarSkinRuntimeV15_6', '__agyStarSkinRuntimeV15_7', '__agyStarSkinRuntimeV15_8', '__agyStarSkinRuntimeV15_9', '__agyStarSkinRuntimeV15_10', '__agyStarSkinRuntimeV15_11', '__agyStarSkinRuntimeV15_12', '__agyStarSkinRuntimeV15_13', '__agyStarSkinRuntimeV15_14']) {
     try { window[oldKey]?.destroy?.(); } catch (_) {}
   }
   if (window[STATE_KEY]?.installed && window[STATE_KEY]?.doc === document) return;
@@ -21,7 +22,9 @@
     outputMode: 'glass',    // 'glass' (DSH per-line/paragraph bubbles) | 'transparent' (full glassless)
     opacity: 90,            // wallpaper opacity 15..100
     glassScale: 100,        // multiplier 40..200
-    sloganMode: 'auto'      // 'auto' (live quota) | 'photo'
+    sloganMode: 'auto',     // 'auto' (live quota) | 'photo'
+    splashEnabled: true,    // 'Antigravity, GO!!!' cold-boot splash screen
+    splashSound: true       // Web Audio synthesized launch sound effects
   };
 
   // Starlight Celestial Almanac (v0.2 · 8-State Quota & Service Dictionary)
@@ -74,7 +77,9 @@
         outputMode: best.outputMode === 'transparent' ? 'transparent' : 'glass',
         opacity: Number.isFinite(Number(best.opacity)) ? Math.min(100, Math.max(15, Number(best.opacity))) : DEFAULT_PREFS.opacity,
         glassScale: Number.isFinite(Number(best.glassScale)) ? Math.min(200, Math.max(40, Number(best.glassScale))) : DEFAULT_PREFS.glassScale,
-        sloganMode: best.sloganMode === 'photo' ? 'photo' : 'auto'
+        sloganMode: best.sloganMode === 'photo' ? 'photo' : 'auto',
+        splashEnabled: best.splashEnabled !== false,
+        splashSound: best.splashSound !== false
       };
     } catch (_) {
       return { ...DEFAULT_PREFS };
@@ -100,8 +105,9 @@
   let saved = [];
   let seen = new WeakSet();
   let lastThemeDark = null;
+  let splashActiveCleanup = null;
 
-  const PROTECT_SEL = '.xterm,.integrated-terminal,[role="dialog"],[role="menu"],[role="listbox"],[data-agy-star-ui],[data-testid="model-selector-panel"],.ces-ag-section,.ces-root,.ces-set';
+  const PROTECT_SEL = '.xterm,.integrated-terminal,[role="dialog"],[role="menu"],[role="listbox"],[data-agy-star-ui],[data-testid="model-selector-panel"],.ces-ag-section,.ces-root,.ces-set,#agy-star-splash,#agy-star-splash *';
 
   function mark(el, attr) {
     if (!el.hasAttribute(attr)) {
@@ -673,6 +679,48 @@
       .agy-sp-row-head { display: flex; justify-content: space-between; align-items: center; }
       .agy-sp-slider { width: 100%; accent-color: #b494ff; cursor: pointer; }
       .agy-sp-hint { font-size: 10px; color: rgba(215, 200, 250, 0.68); line-height: 1.4; }
+      /* Antigravity, GO!!! Cold-Boot Splash Screen (v0.3.0) */
+      #agy-star-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        background: #ffffff;
+        overflow: hidden;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+        pointer-events: auto;
+        transform: translate3d(0, 0, 0);
+        opacity: 1;
+        will-change: transform, opacity;
+      }
+      #agy-star-splash.exiting {
+        pointer-events: none;
+      }
+      .agy-sp-spl-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        pointer-events: none;
+      }
+      .agy-sp-spl-skip {
+        position: fixed;
+        top: 18px;
+        right: 22px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(29, 29, 31, 0.045);
+        border: 1px solid rgba(29, 29, 31, 0.075);
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        color: rgba(29, 29, 31, 0.44);
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+      }
     `;
     if (taskUiCss) styleEl.textContent += '\n' + taskUiCss;
     document.head.appendChild(styleEl);
@@ -1098,7 +1146,7 @@
         for (const el of inkNodes) {
           if (el.hasAttribute('data-agy-star-ink')) continue;
           if (el.shadowRoot || el.id === 'acm-cdp-composer-host' || el.id === 'acm-cdp-topbar-host') continue;
-          if (el.closest('[data-agy-star-ui], #acm-cdp-composer-host, #acm-cdp-topbar-host, .xterm, .integrated-terminal, .monaco-editor, .cm-editor')) continue;
+          if (el.closest('[data-agy-star-ui], #agy-star-splash, #acm-cdp-composer-host, #acm-cdp-topbar-host, .xterm, .integrated-terminal, .monaco-editor, .cm-editor')) continue;
           const cs = getComputedStyle(el);
           // Skip colored primary submit buttons (e.g., blue Send/Submit/Open Panel button)
           const bgc = parseRgba(cs.backgroundColor);
@@ -1265,7 +1313,751 @@
     if (prevBtn) {
       prevBtn.textContent = previewTierIdx >= 0 ? `${t('预览', 'Preview')}: ${QUOTA_SLOGANS[previewTierIdx].label}` : t('预览8境', 'Preview 8');
     }
+    const spToggleBtn = uiWrap.querySelector('[data-splash-act="toggle"]');
+    if (spToggleBtn) {
+      spToggleBtn.textContent = prefs.splashEnabled ? t('开屏:开', 'Splash:On') : t('开屏:关', 'Splash:Off');
+      spToggleBtn.classList.toggle('active', Boolean(prefs.splashEnabled));
+    }
+    const spSoundBtn = uiWrap.querySelector('[data-splash-act="sound"]');
+    if (spSoundBtn) {
+      spSoundBtn.textContent = prefs.splashSound ? t('音效:开', 'SFX:On') : t('音效:关', 'SFX:Off');
+      spSoundBtn.classList.toggle('active', Boolean(prefs.splashSound));
+    }
   }
+
+  /* ── Antigravity, GO!!! Splash Engine (v15.9) ── */
+  function createSplashAudio(enabled) {
+    const noop = {
+      playChime() {},
+      startRumble() {},
+      stopRumble() {},
+      playWhoosh() {},
+      playBangPop() {},
+      close() {}
+    };
+    if (!enabled) return noop;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return noop;
+    let ctx = null;
+    let masterGain = null;
+    let noiseBuffer = null;
+    let rumbleNodes = null;
+    let closed = false;
+
+    const ensureCtx = () => {
+      if (closed) return null;
+      if (!ctx) {
+        ctx = new AudioCtx();
+        masterGain = ctx.createGain();
+        masterGain.gain.value = 0.88;
+        masterGain.connect(ctx.destination);
+        const len = Math.floor(ctx.sampleRate * 1.5);
+        noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
+        const ch = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      }
+      return ctx;
+    };
+
+    const withRunning = (fn) => {
+      try {
+        const c = ensureCtx();
+        if (!c || closed) return;
+        if (c.state === 'running') {
+          fn(c);
+        } else if (c.state === 'suspended') {
+          const ts = performance.now();
+          c.resume().then(() => {
+            if (!closed && c.state === 'running' && performance.now() - ts < 120) {
+              try { fn(c); } catch (_) {}
+            }
+          }).catch(() => {});
+        }
+      } catch (_) {}
+    };
+
+    try {
+      const c0 = ensureCtx();
+      if (c0 && c0.state === 'suspended') {
+        c0.resume().catch(() => {});
+      }
+    } catch (_) { return noop; }
+
+    return {
+      playChime() {
+        withRunning((c) => {
+          const now = c.currentTime;
+          const notes = [
+            { freq: 1046.50, type: 'sine', peak: 0.20, dur: 0.96 },     // C6
+            { freq: 1318.51, type: 'sine', peak: 0.11, dur: 0.74 },     // E6
+            { freq: 1567.98, type: 'triangle', peak: 0.13, dur: 0.90 }, // G6
+            { freq: 2093.00, type: 'sine', peak: 0.11, dur: 1.06 },     // C7
+            { freq: 2637.02, type: 'sine', peak: 0.045, dur: 0.62 }     // E7 shimmer
+          ];
+          for (let i = 0; i < notes.length; i++) {
+            const n = notes[i];
+            const osc = c.createOscillator();
+            const g = c.createGain();
+            osc.type = n.type;
+            osc.frequency.setValueAtTime(n.freq, now + i * 0.022);
+            g.gain.setValueAtTime(0.0001, now + i * 0.022);
+            g.gain.linearRampToValueAtTime(n.peak, now + i * 0.022 + 0.016);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.022 + n.dur);
+            osc.connect(g);
+            g.connect(masterGain);
+            osc.start(now + i * 0.022);
+            osc.stop(now + i * 0.022 + n.dur + 0.05);
+          }
+        });
+      },
+      startRumble() {
+        withRunning((c) => {
+          if (rumbleNodes) return;
+          const now = c.currentTime;
+          // 1) High-pressure white-noise hiss ramping up
+          const nSrc = c.createBufferSource();
+          nSrc.buffer = noiseBuffer;
+          nSrc.loop = true;
+          const bp = c.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.Q.setValueAtTime(1.8, now);
+          bp.frequency.setValueAtTime(850, now);
+          bp.frequency.exponentialRampToValueAtTime(2900, now + 0.76);
+          const nGain = c.createGain();
+          nGain.gain.setValueAtTime(0.001, now);
+          nGain.gain.linearRampToValueAtTime(0.12, now + 0.22);
+          nGain.gain.linearRampToValueAtTime(0.23, now + 0.74);
+          nSrc.connect(bp);
+          bp.connect(nGain);
+          nGain.connect(masterGain);
+          nSrc.start(now);
+
+          // 2) Low thruster growl
+          const osc = c.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(62, now);
+          osc.frequency.exponentialRampToValueAtTime(145, now + 0.76);
+          const lp = c.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(250, now);
+          const oGain = c.createGain();
+          oGain.gain.setValueAtTime(0.001, now);
+          oGain.gain.linearRampToValueAtTime(0.10, now + 0.18);
+          oGain.gain.linearRampToValueAtTime(0.17, now + 0.74);
+          osc.connect(lp);
+          lp.connect(oGain);
+          oGain.connect(masterGain);
+          osc.start(now);
+
+          rumbleNodes = { nSrc, nGain, osc, oGain };
+        });
+      },
+      stopRumble() {
+        try {
+          if (!rumbleNodes || !ctx) return;
+          const now = ctx.currentTime;
+          const { nSrc, nGain, osc, oGain } = rumbleNodes;
+          rumbleNodes = null;
+          nGain.gain.cancelScheduledValues(now);
+          nGain.gain.setValueAtTime(Math.max(0.0001, nGain.gain.value), now);
+          nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+          oGain.gain.cancelScheduledValues(now);
+          oGain.gain.setValueAtTime(Math.max(0.0001, oGain.gain.value), now);
+          oGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+          setTimeout(() => {
+            try { nSrc.stop(); } catch (_) {}
+            try { osc.stop(); } catch (_) {}
+          }, 110);
+        } catch (_) {}
+      },
+      playWhoosh() {
+        withRunning((c) => {
+          const now = c.currentTime;
+          // Aerodynamic supersonic air-tear "Shoooow!"
+          const nSrc = c.createBufferSource();
+          nSrc.buffer = noiseBuffer;
+          const bp = c.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.Q.setValueAtTime(1.15, now);
+          bp.frequency.setValueAtTime(3900, now);
+          bp.frequency.exponentialRampToValueAtTime(150, now + 0.44);
+          const nGain = c.createGain();
+          nGain.gain.setValueAtTime(0.001, now);
+          nGain.gain.linearRampToValueAtTime(0.45, now + 0.025);
+          nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.52);
+          nSrc.connect(bp);
+          bp.connect(nGain);
+          nGain.connect(masterGain);
+          nSrc.start(now);
+          nSrc.stop(now + 0.56);
+
+          // Sub-sonic ignition thump
+          const sub = c.createOscillator();
+          sub.type = 'sine';
+          sub.frequency.setValueAtTime(300, now);
+          sub.frequency.exponentialRampToValueAtTime(46, now + 0.28);
+          const sGain = c.createGain();
+          sGain.gain.setValueAtTime(0.30, now);
+          sGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.30);
+          sub.connect(sGain);
+          sGain.connect(masterGain);
+          sub.start(now);
+          sub.stop(now + 0.34);
+        });
+      },
+      playBangPop(idx) {
+        withRunning((c) => {
+          const freqs = [2637.02, 3135.96, 4186.01]; // E7 / G7 / C8
+          const freq = freqs[idx] || freqs[0];
+          const now = c.currentTime;
+          const osc = c.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          const g = c.createGain();
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.075, now + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+          osc.connect(g);
+          g.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        });
+      },
+      close() {
+        if (closed) return;
+        closed = true;
+        try { this.stopRumble(); } catch (_) {}
+        try {
+          if (masterGain && ctx) {
+            const now = ctx.currentTime;
+            masterGain.gain.cancelScheduledValues(now);
+            masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), now);
+            masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+          }
+          setTimeout(() => { try { ctx?.close?.().catch(() => {}); } catch (_) {} }, 160);
+        } catch (_) {}
+      }
+    };
+  }
+
+  const AGY_SPLASH_LOGO_URI = 'data:image/webp;base64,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';
+
+  function playStarlightSplash(opts = {}) {
+    const force = Boolean(opts.force);
+    if (!force) {
+      if (!prefs.splashEnabled) return;
+      try {
+        if (window.sessionStorage?.getItem(SPLASH_SESSION_KEY) === '1') return;
+        window.sessionStorage?.setItem(SPLASH_SESSION_KEY, '1');
+      } catch (_) {}
+    }
+
+    if (typeof splashActiveCleanup === 'function') {
+      try { splashActiveCleanup(true); } catch (_) {}
+      splashActiveCleanup = null;
+    }
+
+    const mountHost = document.body || document.documentElement;
+    if (!mountHost) return;
+
+    const audio = createSplashAudio(prefs.splashSound);
+
+    const overlay = document.createElement('div');
+    overlay.id = 'agy-star-splash';
+    overlay.setAttribute('data-agy-star-ui', '1');
+
+    const canvas = document.createElement('canvas');
+    canvas.className = 'agy-sp-spl-canvas';
+    overlay.appendChild(canvas);
+
+    const skipHint = document.createElement('div');
+    skipHint.className = 'agy-sp-spl-skip';
+    skipHint.textContent = t('点击或按 Esc / Space 跳过', 'Click or press Esc / Space to skip');
+    overlay.appendChild(skipHint);
+
+    mountHost.appendChild(overlay);
+
+    const ctx = canvas.getContext('2d');
+    let viewW = Math.max(320, window.innerWidth || 1280);
+    let viewH = Math.max(240, window.innerHeight || 800);
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const resizeCanvas = () => {
+      viewW = Math.max(320, window.innerWidth || 1280);
+      viewH = Math.max(240, window.innerHeight || 800);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+    };
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+    const easeOutCubic = (t) => {
+      const u = 1 - clamp01(t);
+      return 1 - u * u * u;
+    };
+    const easeInOutCubic = (t) => {
+      const x = clamp01(t);
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    };
+    const easeOutQuart = (t) => {
+      const u = 1 - clamp01(t);
+      return 1 - u * u * u * u;
+    };
+    const easeInOutQuart = (t) => {
+      const x = clamp01(t);
+      return x < 0.5 ? 8 * x * x * x * x : 1 - Math.pow(-2 * x + 2, 4) / 2;
+    };
+    const easeOutBack = (t) => {
+      const x = clamp01(t);
+      const c1 = 2.1;
+      const c3 = c1 + 1.0;
+      const u = x - 1.0;
+      return 1.0 + c3 * u * u * u + c1 * u * u;
+    };
+
+    const logoLaunchYAt = (t) => {
+      if (t <= 1.36) return -11.0;
+      const u = (t - 1.36) / 0.44;
+      return -11.0 + 1220.0 * Math.pow(u, 2.55) + 210.0 * u;
+    };
+    const findLaunchCrossTime = (targetHeight) => {
+      let lo = 1.36;
+      let hi = 2.00;
+      for (let i = 0; i < 30; i++) {
+        const mid = 0.5 * (lo + hi);
+        if (logoLaunchYAt(mid) < targetHeight) lo = mid;
+        else hi = mid;
+      }
+      return 0.5 * (lo + hi);
+    };
+    const bangTriggers = [
+      findLaunchCrossTime(30.0),
+      findLaunchCrossTime(180.0),
+      findLaunchCrossTime(400.0)
+    ];
+
+    // 10 deterministic launch bottom sparkle motes (sampled directly from official Logo: green/yellow/red/blue)
+    const LAUNCH_SPARKS = [
+      { ox: -84, oy: 18, vx: -52, vy: 58, r: 2.4, color: '142,196,96' },  // Logo green
+      { ox: -62, oy: 36, vx: -36, vy: 94, r: 3.1, color: '235,162,39' },  // Logo yellow
+      { ox: -40, oy: 22, vx: -22, vy: 72, r: 2.1, color: '52,136,254' },  // Logo blue
+      { ox: -22, oy: 48, vx: -14, vy: 110, r: 3.5, color: '248,98,56' },  // Logo red
+      { ox: -6,  oy: 28, vx: -4,  vy: 86, r: 2.6, color: '142,196,96' },  // Logo green
+      { ox: 10,  oy: 44, vx: 8,   vy: 102, r: 3.2, color: '52,136,254' }, // Logo blue
+      { ox: 28,  oy: 16, vx: 20,  vy: 64, r: 2.0, color: '235,162,39' },  // Logo yellow
+      { ox: 46,  oy: 52, vx: 32,  vy: 114, r: 3.6, color: '248,98,56' },  // Logo red
+      { ox: 66,  oy: 24, vx: 42,  vy: 78, r: 2.5, color: '52,136,254' },  // Logo blue
+      { ox: 82,  oy: 40, vx: 54,  vy: 46, r: 1.9, color: '248,98,56' }    // Logo red
+    ];
+
+    const drawSoftShadow = (sxPos, syPos, rx, ry, alpha) => {
+      if (alpha <= 0.002 || rx <= 1 || ry <= 1) return;
+      ctx.save();
+      ctx.translate(sxPos, syPos);
+      ctx.scale(rx, ry);
+      const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      grad.addColorStop(0.0, `rgba(41, 56, 97, ${alpha.toFixed(4)})`);
+      grad.addColorStop(0.55, `rgba(46, 61, 107, ${(alpha * 0.42).toFixed(4)})`);
+      grad.addColorStop(1.0, 'rgba(51, 66, 115, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const drawLogoTransformed = (img, lx, ly, w, h, sx, sy, rotRad, alpha) => {
+      if (!img || !img.complete || img.naturalWidth <= 0 || alpha <= 0.001) return;
+      ctx.save();
+      ctx.globalAlpha = clamp01(alpha);
+      ctx.translate(lx, ly);
+      if (Math.abs(rotRad) > 1e-6) ctx.rotate(-rotRad);
+      ctx.scale(sx, sy);
+      ctx.drawImage(img, -w * 0.5, -h * 0.5, w, h);
+      ctx.restore();
+    };
+
+    const drawGlyphAt = (text, glyphW, leftX, baselineTop, fontSize, scale, yOffCg, S, alpha, fillSpec = '29, 29, 31') => {
+      if (alpha <= 0.001 || scale <= 0.01) return;
+      const gcx = leftX + glyphW * 0.5;
+      const gcy = baselineTop - fontSize * 0.34 - yOffCg * S;
+      const a = clamp01(alpha).toFixed(4);
+      ctx.save();
+      ctx.translate(gcx, gcy);
+      ctx.scale(scale, scale);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      if (fillSpec && typeof fillSpec === 'object' && fillSpec.type === 'logo-grad') {
+        const v = fillSpec.variant || 0;
+        const x0 = v === 0 ? glyphW * 0.22 : (v === 2 ? -glyphW * 0.22 : 0);
+        const x1 = v === 0 ? -glyphW * 0.18 : (v === 2 ? glyphW * 0.18 : 0);
+        const s1 = v === 0 ? 0.24 : (v === 2 ? 0.38 : 0.30);
+        const s2 = v === 0 ? 0.52 : (v === 2 ? 0.62 : 0.56);
+        const s3 = v === 0 ? 0.80 : (v === 2 ? 0.85 : 0.82);
+        const grad = ctx.createLinearGradient(x0, -fontSize * 0.44, x1, fontSize * 0.36);
+        grad.addColorStop(0.00, `rgba(248, 98, 56, ${a})`);   // Logo red
+        grad.addColorStop(s1,   `rgba(235, 162, 39, ${a})`);  // Logo yellow
+        grad.addColorStop(s2,   `rgba(142, 196, 96, ${a})`);  // Logo green
+        grad.addColorStop(s3,   `rgba(52, 136, 254, ${a})`);  // Logo blue
+        grad.addColorStop(1.00, `rgba(52, 136, 254, ${a})`);  // Logo blue anchor
+        ctx.fillStyle = grad;
+      } else {
+        ctx.fillStyle = `rgba(${typeof fillSpec === 'string' ? fillSpec : '29, 29, 31'}, ${a})`;
+      }
+      ctx.fillText(text, 0, fontSize * 0.34);
+      ctx.restore();
+    };
+
+    const drawPart2Frame = (img, t) => {
+      if (!ctx) return;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Pure Apple-grade #FFFFFF canvas
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      const S = Math.min(viewW / 1720, viewH / 1112);
+      const cx = viewW * 0.5;
+      const aspect = (img && img.naturalWidth > 0) ? (img.naturalHeight / img.naturalWidth) : (323 / 348);
+      const logoW = 278.0 * S;
+      const logoH = logoW * aspect;
+      const logoRestTop = viewH * 0.380;
+      const shadowTop = logoRestTop + logoH * 0.56;
+      const textTop = viewH * 0.622;
+      const goTop = viewH * 0.772;
+
+      // 1. Wordmark ("Antigravity", stays anchored below)
+      let textAlpha = 0.0;
+      let textOffsetYCg = 0.0;
+      if (t >= 0.16) {
+        const p = easeOutCubic((t - 0.16) / 0.38);
+        textAlpha = p;
+        textOffsetYCg = -14.0 * (1.0 - p);
+      }
+      if (t >= 1.36 && t < 1.56) {
+        const rp = (t - 1.36) / 0.20;
+        textOffsetYCg -= Math.sin(rp * Math.PI) * 5.0 * (1.0 - rp);
+      }
+      if (textAlpha > 0.001) {
+        const wmSize = 83.0 * S;
+        const wmAlpha = clamp01(textAlpha).toFixed(4);
+        const wmBaselineY = textTop - textOffsetYCg * S;
+        ctx.save();
+        ctx.font = `600 ${wmSize.toFixed(2)}px "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${(-1.3 * S).toFixed(2)}px`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        const wmGrad = ctx.createLinearGradient(0, wmBaselineY - wmSize * 0.78, 0, wmBaselineY + wmSize * 0.16);
+        wmGrad.addColorStop(0.00, `rgba(244, 114, 58, ${wmAlpha})`);  // 顶锋暖珊瑚橙
+        wmGrad.addColorStop(0.24, `rgba(232, 170, 52, ${wmAlpha})`);  // 小红书顶段暖金
+        wmGrad.addColorStop(0.50, `rgba(122, 196, 134, ${wmAlpha})`); // 小红书中腰青翠薄荷绿
+        wmGrad.addColorStop(0.76, `rgba(72, 166, 236, ${wmAlpha})`);  // 小红书中下清澈水蓝
+        wmGrad.addColorStop(1.00, `rgba(52, 136, 254, ${wmAlpha})`);  // 底部通透电光蓝
+        ctx.fillStyle = wmGrad;
+        ctx.fillText('Antigravity', cx, wmBaselineY);
+        ctx.restore();
+      }
+
+      // 2. "GO" + progressive starlight "!", "!", "!" driven by Logo liftoff altitude
+      if (t >= 0.56) {
+        const goSize = 92.0 * S;
+        ctx.save();
+        ctx.font = `800 ${goSize.toFixed(2)}px "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${(2.0 * S).toFixed(2)}px`;
+        const wGO = ctx.measureText('GO').width;
+        const wBang = ctx.measureText('!').width;
+        const gapGO = 6.0 * S;
+        const gapBang = 3.0 * S;
+
+        const bScale = [0, 0, 0];
+        const bAlpha = [0, 0, 0];
+        const bShiftYCg = [0, 0, 0];
+        let effectiveBangW = 0.0;
+        for (let k = 0; k < 3; k++) {
+          if (t >= bangTriggers[k]) {
+            const dt = t - bangTriggers[k];
+            const prog = clamp01(dt / 0.14);
+            bAlpha[k] = easeOutCubic(clamp01(dt / 0.05));
+            bScale[k] = 0.35 + 0.65 * easeOutBack(prog);
+            bShiftYCg[k] = -14.0 * (1.0 - easeOutCubic(clamp01(dt / 0.11)));
+            const wEase = easeOutCubic(clamp01(dt / 0.12));
+            effectiveBangW += ((k === 0 ? gapGO : gapBang) + wBang) * wEase;
+          }
+        }
+
+        const goDt = t - 0.56;
+        const goAlpha = easeOutCubic(clamp01(goDt / 0.18));
+        let goScale = 0.84 + 0.16 * easeOutCubic(clamp01(goDt / 0.22));
+        const goYOffCg = -10.0 * (1.0 - easeOutCubic(clamp01(goDt / 0.22)));
+        if (t >= 1.36 && t < 1.52) {
+          const kp = (t - 1.36) / 0.16;
+          goScale += 0.06 * Math.sin(kp * Math.PI);
+        }
+
+        const startX = cx - (wGO + effectiveBangW) * 0.5;
+        drawGlyphAt('GO', wGO, startX, goTop, goSize, goScale, goYOffCg, S, goAlpha, '29, 29, 31');
+
+        let curX = startX + wGO;
+        for (let k = 0; k < 3; k++) {
+          if (bAlpha[k] > 0.001) {
+            curX += (k === 0 ? gapGO : gapBang);
+            drawGlyphAt('!', wBang, curX, goTop, goSize, bScale[k], bShiftYCg[k], S, bAlpha[k], '29, 29, 31');
+            curX += wBang;
+          }
+        }
+        ctx.restore();
+      }
+
+      // 3. Logo + Soft Ground Shadow + Antigravity Liftoff Kinematics
+      if (t >= 0.08) {
+        let logoAlpha = 1.0;
+        let dx = 0.0;
+        let dy = 0.0;
+        let sx = 1.0;
+        let sy = 1.0;
+        let rot = 0.0;
+        let shadowScale = 1.0;
+        let shadowAlpha = 0.105;
+        let visible = true;
+
+        if (t < 0.50) {
+          const p = easeOutQuart((t - 0.08) / 0.42);
+          logoAlpha = p;
+          const sc = 0.91 + 0.09 * p;
+          sx = sc;
+          sy = sc;
+          dy = -16.0 * (1.0 - p);
+          shadowAlpha = 0.105 * p;
+          shadowScale = 0.85 + 0.15 * p;
+        } else if (t < 0.56) {
+          // 0.06s calm grace after fade-in before vibration
+          logoAlpha = 1.0;
+        } else if (t < 1.30) {
+          const vProg = clamp01((t - 0.56) / 0.74);
+          const amp = 4.2 * (0.14 * clamp01(vProg * 3.0) + 0.86 * Math.pow(vProg, 1.65));
+          const w1 = t * 54.0;
+          const w2 = t * 87.3 + 1.3;
+          const w3 = t * 127.1 + 2.7;
+          dx = amp * (0.58 * Math.sin(w1) + 0.28 * Math.sin(w2) + 0.14 * Math.sin(w3));
+          dy = amp * 0.65 * (0.55 * Math.cos(w1 * 1.13 + 0.4) + 0.45 * Math.sin(w2 * 0.91));
+          dy += 8.0 * (vProg * vProg);
+          rot = (amp / 4.2) * 0.020 * Math.sin(t * 49.0 + 0.7);
+          shadowScale = 1.0 - 0.06 * vProg;
+          shadowAlpha = 0.105 * (1.0 - 0.14 * vProg);
+        } else if (t < 1.36) {
+          // Snappy 0.06s anticipation squash right before launch
+          const p = easeInOutCubic((t - 1.30) / 0.06);
+          dy = 8.0 - 19.0 * p;
+          sx = 1.0 + 0.085 * p;
+          sy = 1.0 - 0.105 * p;
+          shadowScale = 1.0 + 0.10 * p;
+          shadowAlpha = 0.12;
+        } else {
+          const u = (t - 1.36) / 0.44;
+          if (u > 1.35) {
+            visible = false;
+          } else {
+            const launchY = -11.0 + 1220.0 * Math.pow(u, 2.55) + 210.0 * u;
+            dy = launchY;
+            const stretch = clamp01(u / 0.18);
+            sx = 1.085 - 0.195 * stretch;
+            sy = 0.895 + 0.305 * stretch;
+
+            const sp = clamp01(u / 0.24);
+            shadowScale = 1.0 - 0.65 * sp;
+            shadowAlpha = 0.115 * (1.0 - sp) * (1.0 - sp);
+
+            // 5 colorful gradient vertical speed streams
+            if (u > 0.02 && u < 0.76) {
+              const lineAlpha = Math.sin(clamp01((u - 0.02) / 0.74) * Math.PI) * 0.42;
+              const xOffs = [-142.0, -74.0, 0.0, 74.0, 142.0];
+              const lengths = [132.0, 198.0, 224.0, 186.0, 124.0];
+              const yShift = [-52.0, -18.0, 6.0, -24.0, -56.0];
+              const widths = [2.1, 2.7, 3.0, 2.7, 2.1];
+              const rgbs = ['234,67,53', '251,188,5', '52,168,83', '66,133,244', '139,92,246'];
+              ctx.save();
+              ctx.lineCap = 'round';
+              for (let k = 0; k < 5; k++) {
+                const lx = cx + xOffs[k] * S;
+                const topY = logoRestTop - (launchY * 0.78 + yShift[k]) * S;
+                const botY = topY + lengths[k] * (0.4 + 0.9 * clamp01(u * 2.5)) * S;
+                const grad = ctx.createLinearGradient(lx, topY, lx, botY);
+                grad.addColorStop(0.0, `rgba(${rgbs[k]}, ${lineAlpha.toFixed(4)})`);
+                grad.addColorStop(0.55, `rgba(${rgbs[k]}, ${(lineAlpha * 0.45).toFixed(4)})`);
+                grad.addColorStop(1.0, `rgba(${rgbs[k]}, 0)`);
+                ctx.strokeStyle = grad;
+                ctx.lineWidth = widths[k] * S;
+                ctx.beginPath();
+                ctx.moveTo(lx, botY);
+                ctx.lineTo(lx, topY);
+                ctx.stroke();
+              }
+              ctx.restore();
+            }
+
+            // 10 subtle launch dust sparkles drifting from the ground shadow zone
+            if (u < 0.78) {
+              const sAlpha = Math.sin(clamp01(u / 0.78) * Math.PI) * 0.55;
+              if (sAlpha > 0.005) {
+                ctx.save();
+                for (let si = 0; si < LAUNCH_SPARKS.length; si++) {
+                  const spk = LAUNCH_SPARKS[si];
+                  const px = cx + (spk.ox + spk.vx * u) * S;
+                  const py = shadowTop + (spk.oy + spk.vy * u) * S;
+                  const pr = spk.r * S * (1.0 - 0.35 * clamp01(u / 0.78));
+                  ctx.fillStyle = `rgba(${spk.color}, ${sAlpha.toFixed(4)})`;
+                  ctx.beginPath();
+                  ctx.arc(px, py, Math.max(0.6, pr), 0, Math.PI * 2);
+                  ctx.fill();
+                }
+                ctx.restore();
+              }
+            }
+
+            // 4 motion-trail ghost echoes of the Logo
+            for (let g = 4; g >= 1; g--) {
+              const ug = u - g * 0.022;
+              if (ug <= 0.0) continue;
+              const gy = -11.0 + 1220.0 * Math.pow(ug, 2.55) + 210.0 * ug;
+              const gAlpha = (0.20 / g) * clamp01(u * 4.0);
+              drawLogoTransformed(img, cx, logoRestTop - gy * S, logoW, logoH, sx, sy, 0.0, gAlpha);
+            }
+          }
+        }
+
+        if (visible) {
+          drawSoftShadow(cx + dx * 0.35 * S, shadowTop, 108.0 * S * shadowScale, 17.0 * S * shadowScale, shadowAlpha);
+          drawLogoTransformed(img, cx + dx * S, logoRestTop - dy * S, logoW, logoH, sx, sy, rot, logoAlpha);
+        }
+      }
+
+      ctx.restore();
+    };
+
+    let rafId = 0;
+    let finished = false;
+    let started = false;
+    let chimePlayed = false;
+    let rumbleStarted = false;
+    let rumbleStopped = false;
+    let whooshPlayed = false;
+    const bangAudioPlayed = [false, false, false];
+    let t0 = 0;
+
+    const cleanup = (instant) => {
+      if (finished) return;
+      finished = true;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      window.removeEventListener('resize', resizeCanvas);
+      window.removeEventListener('keydown', onSplashKeydown, true);
+      overlay.removeEventListener('pointerdown', onSplashPointer);
+      audio.close();
+      if (splashActiveCleanup === cleanup) splashActiveCleanup = null;
+
+      if (instant) {
+        overlay.remove();
+        return;
+      }
+      overlay.classList.add('exiting');
+      overlay.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease';
+      overlay.style.transform = 'translate3d(0, -18px, 0)';
+      overlay.style.opacity = '0';
+      setTimeout(() => { try { overlay.remove(); } catch (_) {} }, 260);
+    };
+
+    splashActiveCleanup = cleanup;
+
+    const onSplashPointer = (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      cleanup(false);
+    };
+    const onSplashKeydown = (e) => {
+      if (e.key === 'Escape' || e.key === ' ') {
+        e.stopPropagation();
+        e.preventDefault();
+        cleanup(false);
+      }
+    };
+
+    overlay.addEventListener('pointerdown', onSplashPointer);
+    window.addEventListener('keydown', onSplashKeydown, true);
+
+    const logoImg = new Image();
+    const tick = (now) => {
+      if (finished) return;
+      const t = Math.max(0, (now - t0) / 1000);
+
+      if (t >= 0.08 && !chimePlayed) {
+        chimePlayed = true;
+        audio.playChime();
+      }
+      if (t >= 0.56 && !rumbleStarted) {
+        rumbleStarted = true;
+        audio.startRumble();
+      }
+      if (t >= 1.36) {
+        if (!rumbleStopped) {
+          rumbleStopped = true;
+          audio.stopRumble();
+        }
+        if (!whooshPlayed) {
+          whooshPlayed = true;
+          audio.playWhoosh();
+        }
+      }
+      for (let k = 0; k < 3; k++) {
+        if (t >= bangTriggers[k] && !bangAudioPlayed[k]) {
+          bangAudioPlayed[k] = true;
+          audio.playBangPop(k);
+        }
+      }
+
+      drawPart2Frame(logoImg, t);
+
+      // Phase exit (2.22s - 2.76s): pure white curtain lifts up + fades out to reveal Starlight workspace
+      if (t >= 2.22) {
+        overlay.classList.add('exiting');
+        skipHint.style.opacity = '0';
+        const pExit = clamp01((t - 2.22) / 0.54);
+        const eUp = easeInOutQuart(pExit);
+        const eOp = 1 - Math.pow(pExit, 1.35);
+        overlay.style.transform = `translate3d(0, ${(-eUp * 100).toFixed(2)}%, 0)`;
+        overlay.style.opacity = Math.max(0, eOp).toFixed(3);
+
+        if (pExit >= 1) {
+          cleanup(true);
+          return;
+        }
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const startAnimation = () => {
+      if (started || finished) return;
+      started = true;
+      t0 = performance.now();
+      drawPart2Frame(logoImg, 0);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    logoImg.onload = startAnimation;
+    logoImg.onerror = startAnimation;
+    logoImg.src = AGY_SPLASH_LOGO_URI;
+    if (logoImg.complete && logoImg.naturalWidth > 0) {
+      startAnimation();
+    } else {
+      setTimeout(startAnimation, 120);
+    }
+  }
+
 
   function getReactFiberNode(el) {
     if (!el || typeof el !== 'object') return null;
@@ -1534,6 +2326,14 @@
             <button type="button" class="agy-sp-btn" data-slogan="preview">${t('预览8境', 'Preview 8')}</button>
           </div>
         </div>
+        <div class="agy-sp-row">
+          <div class="agy-sp-row-head"><span>${t('开机动画 · Antigravity, GO!!!', 'Startup splash · Antigravity, GO!!!')}</span></div>
+          <div class="agy-sp-grid" style="grid-template-columns:1fr 1fr 1fr;">
+            <button type="button" class="agy-sp-btn" data-splash-act="toggle">${t('开屏:开', 'Splash:On')}</button>
+            <button type="button" class="agy-sp-btn" data-splash-act="sound">${t('音效:开', 'SFX:On')}</button>
+            <button type="button" class="agy-sp-btn" data-splash-act="replay">${t('▶ 重播', '▶ Replay')}</button>
+          </div>
+        </div>
         <div class="agy-sp-hint">${t('⌘⇧B 切壁纸 · ⌘⇧M 开关猫娘 · 右键猫娘换款', 'Ctrl/Cmd+Shift+B cycles wallpapers')}</div>
       </div>
       <div id="agy-star-switcher-pill">
@@ -1630,6 +2430,25 @@
         }
         applySlogan();
         renderSwitcherUI();
+      });
+    }
+    for (const btn of uiWrap.querySelectorAll('[data-splash-act]')) {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const act = btn.getAttribute('data-splash-act');
+        if (act === 'toggle') {
+          prefs.splashEnabled = !prefs.splashEnabled;
+          savePrefs(prefs);
+          renderSwitcherUI();
+        } else if (act === 'sound') {
+          prefs.splashSound = !prefs.splashSound;
+          savePrefs(prefs);
+          renderSwitcherUI();
+        } else if (act === 'replay') {
+          panelOpen = false;
+          renderSwitcherUI();
+          playStarlightSplash({ force: true });
+        }
       });
     }
     window.addEventListener('agy-star-pet-state', (e) => {
@@ -1839,6 +2658,7 @@
     observer?.disconnect();
     window.removeEventListener('keydown', onKeydown);
     document.removeEventListener('pointerover', onSidebarPointerOver, true);
+    try { splashActiveCleanup?.(true); } catch (_) {}
     layer?.remove();
     styleEl?.remove();
     uiWrap?.remove();
@@ -1861,6 +2681,7 @@
     ensureStyle();
     buildSwitcherUI();
     applyWallpaperVisual();
+    playStarlightSplash({ force: false });
 
     observer = new MutationObserver((mutations) => {
       if (!active || !getActiveWallpaper()) return;

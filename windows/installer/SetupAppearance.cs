@@ -11,7 +11,7 @@ internal sealed class StarHeroBanner : Panel
     private Bitmap featheredArt;
     private Size cachedArtSize;
     private readonly Form owner;
-    private string badgeText = "STARLIGHT SUITE · v0.2.1";
+    private string badgeText = "STARLIGHT SUITE · v0.3.0";
     private string titleText = "Antigravity Starlight";
     private string subtitleText = "Zero-invasive visual suite for Antigravity.";
     private bool chinese;
@@ -253,7 +253,7 @@ internal sealed partial class Setup
         Font = StarlightPalette.Font(9.5f, false, chinese);
 
         hero.SetCopy(
-            T("STARLIGHT SUITE · v0.2.1", "星穹视觉套件 · v0.2.1"),
+            T("STARLIGHT SUITE · v0.3.0", "星穹视觉套件 · v0.3.0"),
             T("Antigravity Starlight", "Antigravity 星穹套件"),
             T("Zero-invasive visual suite — official app files are never modified.", "零侵入视觉美化套件，绝不修改官方程序文件。"),
             chinese);
@@ -284,7 +284,7 @@ internal sealed partial class Setup
         skin.RefreshActionLayout();
 
         skin.SetContent(T("Starlight wallpapers", "星穹壁纸"),
-            T("4 customizable slots, frosted glass & 8-state quota slogan", "4 个自定义壁纸槽位、磨砂界面与 8 境随额标语"), chinese);
+            T("4 wallpaper slots, GO!!! launch splash, glass & 8-state slogan", "4 个壁纸槽位、GO!!! 启动动画、磨砂界面与 8 境标语"), chinese);
         motion.SetContent(T("Animated starfield", "动态星空"),
             T("Twinkling stars, 3D helical meteors & Starburst comets", "光学闪烁星空、3D 螺旋流星雨与星爆巨彗星"), chinese);
         pet.SetContent(T("Starlight pet", "星语猫娘"),
