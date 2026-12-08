@@ -6,7 +6,7 @@
 
 > **License Scope**: Code is **MIT** / Character & artwork assets are **non-commercial** (see [`NOTICE.md`](./NOTICE.md)) · **Security**: Local CDP port binds strictly to **`127.0.0.1`** (never exposed to LAN or Internet)
 
-[![Version](https://img.shields.io/badge/Release-v0.3.0_Launch_Splash-ec4899.svg)](#v020-starburst--showcase-preview)
+[![Version](https://img.shields.io/badge/Release-v0.2.2_Launch_Splash-ec4899.svg)](#v020-starburst--showcase-preview)
 [![License: MIT](https://img.shields.io/badge/License-MIT_(Code)-7c5cff.svg)](./LICENSE)
 [![Zero Invasive](https://img.shields.io/badge/Injection-100%25_Zero--Invasive_CDP-38bdf8.svg)](#how-it-works)
 [![i18n](https://img.shields.io/badge/Localization-Optional_zh--CN_Pack-f472b6.svg)](#installation)
@@ -36,12 +36,12 @@ English | [简体中文](./README.md)
 
 ---
 
-## ✨ What's Inside (`v0.3.0`)
+## ✨ What's Inside (`v0.2.2`)
 
 One zero-dependency, **100% non-invasive** suite that transforms Google Antigravity's desktop UI via local Chrome DevTools Protocol (CDP) runtime injection — **never touching `Antigravity.app`, `Antigravity.exe`, or `app.asar`**.
 
 ### 1. 🚀 `Antigravity, GO!!!` Cold-Boot Launch Splash, Starlight Wallpapers & 8-State Almanac (`star-skin.js`)
-- **🚀 New in `v0.3.0` — `Antigravity, GO!!!` Rocket Liftoff Splash Screen**:
+- **🚀 New in `v0.2.2` — `Antigravity, GO!!!` Rocket Liftoff Splash Screen**:
   - Smooth 60fps Canvas kinematics: clean white curtain → rainbow logo fade-in → high-frequency ignition vibration → vertical supersonic liftoff with 5 colorful speed streams, launch dust motes & progressive `GO → GO! → GO!! → GO!!!` pops → curtain lifts smoothly into your Starlight workspace;
   - Built-in 4-stage synthesized Web Audio SFX (crystal chime, thruster hiss/growl, supersonic whoosh, bang pops — zero external audio files);
   - **Zero-friction controls**: plays once per cold launch, instant 0ms skip on any click / `Esc` / `Space`, plus **`Splash:On/Off`**, **`SFX:On/Off`** (persisted across dynamic port restarts), and **`▶ Replay`** buttons right in the settings panel.
@@ -156,13 +156,13 @@ node scripts/launch-starlight.mjs --bundle dist/custom.js
 
 ---
 
-## 🗺️ `v0.3.0` Live & Roadmap
+## 🗺️ `v0.2.2` Live & `v0.3` Roadmap
 
 - ✅ **Live in `v0.2.x`**: 4-Tier Dynamic Sky (`Soft` / `Vivid` / `Starburst` / `Off`) + Showcase Mode + 8-State Almanac + Windows GUI Installer (with Node sidecar exclusion, high-DPI vector chrome icons & composer Stop button fix) + 4-Slot Wallpaper Studio + Full EN/`zh-CN` Runtime + `--no-skin` Mode + Continuous Pet Size Slider (`72–225px`) + Cross-Restart Cookie Persistence & `0px` Floor Docking!
-- ✅ **🚀 `Antigravity, GO!!!` Startup Splash System (Live in `v0.3.0`!)**: 60fps rocket liftoff animation + 4-stage Web Audio SFX + instant skip + persistent panel toggle/mute/replay; additional templates such as Crash (`Antigravity, DOWN!` `biu~boom!!!`) coming in future releases.
-- **💥 Playful Error Easter-Egg FX (Optional Toggle)**: optional lightweight `biu~boom!!!` animation on service overload or error banners to make debugging less stressful.
+- ✅ **🚀 `Antigravity, GO!!!` Startup Splash System (Live in `v0.2.2`!)**: 60fps rocket liftoff animation + 4-stage Web Audio SFX + instant skip + persistent panel toggle/mute/replay; additional templates such as Crash (`Antigravity, DOWN!` `biu~boom!!!`) coming in future releases.
+- **✨ `v0.3` Milestone — Live Character Wallpapers (Hybrid Micro-Motion)**: optional loop-locked subtle hair/eyelash motion wallpaper mode.
 - **🐱 Starlight Cat Pet 2.0 (HD Turnaround & Live State Sync)**: multi-frame animations built from high-res turnaround sheets — gentle idle breathing, focused coding while AI is generating, and automatic `DeepSleep...` napping when idle.
-- **✨ Hybrid Micro-Motion Character Mode**: optional loop-locked subtle hair/eyelash motion overlay.
+- **💥 Playful Error Easter-Egg FX (Optional Toggle)**: optional lightweight `biu~boom!!!` animation on service overload or error banners to make debugging less stressful.
 - **🎨 Full Community Theme & Pet Pack Spec**: extend the 4-slot wallpaper config to support one-click drop-in custom pet sprites and sound packs.
 
 ---

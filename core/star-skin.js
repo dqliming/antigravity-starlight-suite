@@ -679,7 +679,7 @@
       .agy-sp-row-head { display: flex; justify-content: space-between; align-items: center; }
       .agy-sp-slider { width: 100%; accent-color: #b494ff; cursor: pointer; }
       .agy-sp-hint { font-size: 10px; color: rgba(215, 200, 250, 0.68); line-height: 1.4; }
-      /* Antigravity, GO!!! Cold-Boot Splash Screen (v0.3.0) */
+      /* Antigravity, GO!!! Cold-Boot Splash Screen (v0.2.2) */
       #agy-star-splash {
         position: fixed;
         inset: 0;
