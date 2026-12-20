@@ -120,7 +120,7 @@
 
 ## 🚀 一键安装指南
 
-> **💡 想免 CDP、3 秒尝鲜纯官方 `/theme` 插件？** 若你仅需要静态双风格壁纸与紫金配色（不含动态星空、输入栏微缩景、猫娘桌宠与汉化），可直接前往本项目的官方原生合规轻量版附属仓 👉 **[`antigravity-theme-starlight`](https://github.com/dqliming/antigravity-theme-starlight)**（支持 Antigravity `≥ 2.42.0`）。
+> **💡 想免 CDP、3 秒尝鲜纯官方 `/theme` 插件？** 若你仅需要静态双风格壁纸与紫金配色（不含动态星空、输入栏微缩景、猫娘桌宠与汉化），可直接前往本项目的官方原生轻量版附属仓 👉 **[`antigravity-theme-starlight`](https://github.com/dqliming/antigravity-theme-starlight)**（支持 Antigravity `≥ 2.42.0`）。
 
 ### 环境要求
 - **Node.js >= 18**（全程仅使用 Node 原生标准库，无需执行 `npm install`）
