@@ -115,6 +115,8 @@ One zero-dependency, **100% non-invasive** suite that transforms Google Antigrav
 
 ## 🚀 Installation
 
+> **💡 Want a zero-CDP native `/theme` Lite edition?** If you only need the dual-style static wallpapers and purple-gold syntax palettes (without dynamic starlight, composer dioramas, catgirl pet, or localization), check out our official native plugin companion repo 👉 **[`antigravity-theme-starlight`](https://github.com/dqliming/antigravity-theme-starlight)** (Antigravity `≥ 2.42.0`).
+
 ### Prerequisites
 - **Node.js >= 18** (zero `npm install` needed — uses only Node.js standard library)
 - **Google Antigravity** installed

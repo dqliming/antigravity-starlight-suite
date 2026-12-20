@@ -552,6 +552,10 @@
       html.agy-star-on[data-agy-star-auto-ink="to-light"] pre {
         background-color: rgba(14, 10, 28, 0.56) !important;
         border: 1px solid rgba(186, 160, 250, 0.20) !important;
+        color: #f2edff !important;
+      }
+      html.agy-star-on[data-agy-star-auto-ink="to-light"] pre code {
+        color: inherit;
       }
       html.agy-star-on[data-agy-star-auto-ink="to-light"] :is([role="menu"], [role="listbox"], [data-testid="model-selector-panel"]) {
         background-color: rgba(20, 16, 36, 0.96) !important;
@@ -1272,7 +1276,7 @@
 
       const pointCache = new Map();
       for (const scope of scanScopes) {
-        const inkNodes = scope.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, blockquote, span, a, label, button, div, time, strong, em, svg, input, textarea, [contenteditable="true"]');
+        const inkNodes = scope.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, blockquote, span, a, label, button, div, time, strong, em, svg, pre, code, input, textarea, [contenteditable="true"]');
         for (const el of inkNodes) {
           syncElementAutoInk(el, autoInkMode, pointCache);
         }
