@@ -8,10 +8,10 @@
   const { withZh = true, includeMotion = true, includePet = true, includeComposer = true, taskUiCss = '' } = config || {};
   const t = (zh, en) => withZh ? zh : en;
 
-  const STATE_KEY = '__agyStarSkinRuntimeV15_15';
+  const STATE_KEY = '__agyStarSkinRuntimeV15_16';
   const PREF_KEY = 'agyStarSkinPrefsV4';
   const SPLASH_SESSION_KEY = 'agyStarSplashPlayedV1';
-  for (const oldKey of ['__agyStarSkinRuntimeV1', '__agyStarSkinRuntimeV2', '__agyStarSkinRuntimeV3', '__agyStarSkinRuntimeV4', '__agyStarSkinRuntimeV5', '__agyStarSkinRuntimeV6', '__agyStarSkinRuntimeV7', '__agyStarSkinRuntimeV8', '__agyStarSkinRuntimeV9', '__agyStarSkinRuntimeV10', '__agyStarSkinRuntimeV11', '__agyStarSkinRuntimeV12', '__agyStarSkinRuntimeV13', '__agyStarSkinRuntimeV14', '__agyStarSkinRuntimeV14_1', '__agyStarSkinRuntimeV14_2', '__agyStarSkinRuntimeV14_3', '__agyStarSkinRuntimeV14_4', '__agyStarSkinRuntimeV14_5', '__agyStarSkinRuntimeV14_6', '__agyStarSkinRuntimeV14_7', '__agyStarSkinRuntimeV14_8', '__agyStarSkinRuntimeV14_9', '__agyStarSkinRuntimeV15_0', '__agyStarSkinRuntimeV15_1', '__agyStarSkinRuntimeV15_2', '__agyStarSkinRuntimeV15_3', '__agyStarSkinRuntimeV15_4', '__agyStarSkinRuntimeV15_5', '__agyStarSkinRuntimeV15_6', '__agyStarSkinRuntimeV15_7', '__agyStarSkinRuntimeV15_8', '__agyStarSkinRuntimeV15_9', '__agyStarSkinRuntimeV15_10', '__agyStarSkinRuntimeV15_11', '__agyStarSkinRuntimeV15_12', '__agyStarSkinRuntimeV15_13', '__agyStarSkinRuntimeV15_14']) {
+  for (const oldKey of ['__agyStarSkinRuntimeV1', '__agyStarSkinRuntimeV2', '__agyStarSkinRuntimeV3', '__agyStarSkinRuntimeV4', '__agyStarSkinRuntimeV5', '__agyStarSkinRuntimeV6', '__agyStarSkinRuntimeV7', '__agyStarSkinRuntimeV8', '__agyStarSkinRuntimeV9', '__agyStarSkinRuntimeV10', '__agyStarSkinRuntimeV11', '__agyStarSkinRuntimeV12', '__agyStarSkinRuntimeV13', '__agyStarSkinRuntimeV14', '__agyStarSkinRuntimeV14_1', '__agyStarSkinRuntimeV14_2', '__agyStarSkinRuntimeV14_3', '__agyStarSkinRuntimeV14_4', '__agyStarSkinRuntimeV14_5', '__agyStarSkinRuntimeV14_6', '__agyStarSkinRuntimeV14_7', '__agyStarSkinRuntimeV14_8', '__agyStarSkinRuntimeV14_9', '__agyStarSkinRuntimeV15_0', '__agyStarSkinRuntimeV15_1', '__agyStarSkinRuntimeV15_2', '__agyStarSkinRuntimeV15_3', '__agyStarSkinRuntimeV15_4', '__agyStarSkinRuntimeV15_5', '__agyStarSkinRuntimeV15_6', '__agyStarSkinRuntimeV15_7', '__agyStarSkinRuntimeV15_8', '__agyStarSkinRuntimeV15_9', '__agyStarSkinRuntimeV15_10', '__agyStarSkinRuntimeV15_11', '__agyStarSkinRuntimeV15_12', '__agyStarSkinRuntimeV15_13', '__agyStarSkinRuntimeV15_14', '__agyStarSkinRuntimeV15_15']) {
     try { window[oldKey]?.destroy?.(); } catch (_) {}
   }
   if (window[STATE_KEY]?.installed && window[STATE_KEY]?.doc === document) return;
@@ -1460,8 +1460,79 @@
     const allHoleEls = new Set();
     const excludeSel = '[data-agy-star-ui], [data-agy-star-sidebar], .surface-composer, [role="dialog"], [role="menu"], [role="listbox"]';
 
+    const isActuallyVisible = (node) => {
+      let cur = node;
+      for (let d = 0; cur && cur !== document.body && cur !== document.documentElement && d < 24; d++, cur = cur.parentElement) {
+        try {
+          const cs = getComputedStyle(cur);
+          if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') < 0.05) return false;
+        } catch (_) {}
+      }
+      return true;
+    };
+
+    const FILE_HEADER_SEL = '[aria-label*="File Viewer" i], [aria-label*="文件查看器"], [aria-label*="breadcrumb" i], [aria-label*="面包屑"], [data-testid="breadcrumb-segment"], [data-testid*="file-viewer" i]';
+    const isBreadcrumbOrFileHeader = (el) => {
+      if (!el) return false;
+      if (el.matches?.(FILE_HEADER_SEL) || el.closest?.(FILE_HEADER_SEL)) return true;
+      if (el.querySelector?.('[data-testid="breadcrumb-segment"], [aria-label*="File Viewer" i], [aria-label*="文件查看器"]')) return true;
+      return false;
+    };
+
+    const isFileOrMarkdownViewer = (paneEl, holeEl, barEl) => {
+      for (const box of [paneEl, holeEl]) {
+        if (!box || !box.querySelector) continue;
+        if (box.matches?.(FILE_HEADER_SEL) || box.querySelector(`${FILE_HEADER_SEL}, [data-testid="tab-file-tree-sidebar"], .monaco-editor, .cm-editor, .shiki, [class*="prism"], .xterm, .prose, .markdown-body, article`)) {
+          return true;
+        }
+        // Reject Preview / Raw markdown file headers
+        const btns = box.querySelectorAll('button, [role="tab"]');
+        let hasPreview = false;
+        let hasRaw = false;
+        for (const b of btns) {
+          const txt = (b.textContent || '').trim();
+          if (txt === 'Preview' || txt === '预览') hasPreview = true;
+          else if (txt === 'Raw' || txt === '源码' || txt === '原始') hasRaw = true;
+          if (hasPreview && hasRaw) return true;
+        }
+      }
+      // Fundamental invariant: a true Electron WebContentsView cutout hole is an empty placeholder in the
+      // renderer DOM (page content renders in a separate native view behind the window). Any container
+      // populated with rendered code lines, line numbers, prose paragraphs, or >120 chars of DOM text
+      // is a local File Viewer / Code Viewer / Markdown Preview and must NEVER be punched out!
+      const contentBox = holeEl || paneEl;
+      if (contentBox && contentBox.querySelectorAll) {
+        const insideBar = (n) => Boolean(barEl && (n === barEl || barEl.contains(n)));
+        let docNodeCount = 0;
+        for (const dn of contentBox.querySelectorAll('h1, h2, h3, h4, table, tr, ul, ol, pre, code, blockquote')) {
+          if (insideBar(dn)) continue;
+          docNodeCount += 1;
+          if (docNodeCount >= 3) return true;
+        }
+        let tokenCount = 0;
+        for (const tn of contentBox.querySelectorAll('span, p, li, pre, code, td, th')) {
+          if (insideBar(tn)) continue;
+          if (tn.closest?.('[data-agy-star-ui], [role="tooltip"]')) continue;
+          const t = (tn.textContent || '').trim();
+          if (t.length > 0) {
+            tokenCount += 1;
+            if (tokenCount >= 15) return true;
+          }
+        }
+        const barLen = (barEl && contentBox.contains(barEl)) ? (barEl.textContent || '').trim().length : 0;
+        const rawLen = (contentBox.textContent || '').trim().length - barLen;
+        if (rawLen > 120) return true;
+      }
+      return false;
+    };
+
     const pushHoleForRect = (el, pane, bar, rect) => {
       if (!isVisibleRect(rect)) return;
+      const effPane = pane || el;
+      // Gate 1: Reject hidden/background browser tabs (visibility:hidden or opacity:0)
+      if (!isActuallyVisible(effPane) || (el && !isActuallyVisible(el))) return;
+      // Gate 2: Reject File Viewer / Markdown Preview / Code Editor panels (NEVER punch holes over rendered docs!)
+      if (isFileOrMarkdownViewer(effPane, el, bar)) return;
       const vw = window.innerWidth || 0;
       const vh = window.innerHeight || 0;
       const clamped = {
@@ -1471,7 +1542,19 @@
         bottom: Math.max(0, Math.min(vh, rect.bottom))
       };
       if (clamped.right - clamped.left < 160 || clamped.bottom - clamped.top < 120) return;
-      const effPane = pane || el;
+      // Gate 3: Foreground hit-test — if another non-browser tab/panel sits on top at the center, do NOT punch through it!
+      if (typeof document.elementsFromPoint === 'function') {
+        const cx = Math.round((clamped.left + clamped.right) / 2);
+        const cy = Math.round((clamped.top + clamped.bottom) / 2);
+        const hits = document.elementsFromPoint(cx, cy);
+        for (const h of hits) {
+          if (!h || h === document.body || h === document.documentElement) break;
+          if (h.closest?.('[data-agy-star-ui], #agy-star-wallpaper-v4, #agy-star-composer-stage, #agy-star-pet-stage')) continue;
+          const insidePane = effPane && (h === effPane || effPane.contains(h) || h.contains(effPane));
+          if (!insidePane) return;
+          break;
+        }
+      }
       if (effPane) allPanes.add(effPane);
       if (el) allHoleEls.add(el);
       raw.push({ el, pane: effPane, bar: bar || null, rect: clamped });
@@ -1550,7 +1633,7 @@
 
     const inspectToolbarBar = (bar) => {
       if (!bar || bar.closest(excludeSel)) return;
-      if (bar.matches('[data-agy-star-topbar], [role="tablist"], [aria-label="File Viewer header"]') || bar.closest('[data-agy-star-topbar], [role="tablist"], [aria-label="File Viewer header"]')) return;
+      if (bar.matches('[data-agy-star-topbar], [role="tablist"]') || bar.closest('[data-agy-star-topbar], [role="tablist"]') || isBreadcrumbOrFileHeader(bar)) return;
       for (let d = 0; d < 3 && bar.parentElement; d++) {
         const pe = bar.parentElement;
         if (pe.matches('#root, #app, body, [data-agy-star-topbar], [role="tablist"], [data-agy-star-sidebar]')) break;
@@ -1616,8 +1699,41 @@
       pushHoleForRect(holeEl, pane, bar, holeRect);
     };
 
-    const urlTextRe = /(?:(?:https?|file|about|chrome):\/\/?|localhost(?::\d+)?|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(?::\d+)?(?:\/|\b)|\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?(?:\/|\b))/i;
-    const urlValRe = /^(?:(?:https?|file|about|chrome|data):\/\/?|localhost(?::\d+)?|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(?::\d+)?(?:[/?#]|$)|(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?(?:[/?#]|$))/i;
+    const FILE_EXT_SET = new Set([
+      'js', 'mjs', 'cjs', 'ts', 'tsx', 'jsx', 'py', 'md', 'mdx', 'json', 'jsonc', 'yaml', 'yml', 'toml',
+      'css', 'scss', 'sass', 'less', 'html', 'htm', 'xml', 'svg', 'png', 'jpg', 'jpeg', 'webp', 'gif',
+      'ico', 'bmp', 'pdf', 'txt', 'log', 'csv', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'cmd', 'rs', 'go',
+      'java', 'kt', 'kts', 'c', 'h', 'cc', 'cpp', 'hpp', 'cs', 'rb', 'php', 'swift', 'm', 'mm', 'sql',
+      'lock', 'env', 'ini', 'cfg', 'conf', 'vue', 'svelte', 'astro', 'dart', 'lua', 'r', 'ex', 'exs',
+      'erl', 'zig', 'nim', 'proto', 'graphql', 'gql', 'wasm', 'map', 'dts', 'bak', 'tmp', 'zip', 'tar',
+      'gz', 'dmg', 'exe', 'pkg'
+    ]);
+    const explicitUrlRe = /(?:https?|file|about|chrome|data):\/\/?|localhost(?::\d+)?|\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?(?:[/?#]|$|\s)/i;
+    const bareDomainRe = /(?:^|[\s/])((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+([a-z]{2,24}))(:\d+)?(\/[^\s]*)?(?=$|[\s?#])/gi;
+    const looksLikeWebUrl = (text, strictWhole = false) => {
+      const s = String(text || '').trim();
+      if (!s) return false;
+      if (strictWhole) {
+        if (/^(?:https?|file|about|chrome|data):\/\/?/i.test(s)) return true;
+        if (/^(?:localhost|(?:\d{1,3}\.){3}\d{1,3})(?::\d+)?(?:[/?#]|$)/i.test(s)) return true;
+        const m = s.match(/^((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+([a-z]{2,24}))(:\d+)?(\/.*)?$/i);
+        if (!m) return false;
+        const tld = m[2].toLowerCase();
+        const hasPortOrSlash = Boolean(m[3] || m[4]);
+        if (!hasPortOrSlash && FILE_EXT_SET.has(tld)) return false;
+        return true;
+      }
+      if (explicitUrlRe.test(s)) return true;
+      bareDomainRe.lastIndex = 0;
+      let m;
+      while ((m = bareDomainRe.exec(s)) !== null) {
+        const tld = m[2].toLowerCase();
+        const hasPortOrSlash = Boolean(m[3] || m[4]);
+        if (!hasPortOrSlash && FILE_EXT_SET.has(tld)) continue;
+        return true;
+      }
+      return false;
+    };
 
     // Detector 2: Browser navigation toolbar (EN + zh-CN Back/Forward/Refresh/Reload/Stop across aria-label/title/data-tooltip-content)
     const navButtons = searchRoot.querySelectorAll(
@@ -1626,10 +1742,11 @@
     const refreshRe = /refresh|reload|stop|刷新|重新加载|停止/i;
     const backFwdRe = /back|forward|后退|返回|前进/i;
     for (const btn of navButtons) {
-      if (btn.closest(excludeSel)) continue;
+      if (btn.closest(excludeSel) || isBreadcrumbOrFileHeader(btn)) continue;
       let cur = btn.parentElement;
       for (let d = 0; cur && d < 8; d++, cur = cur.parentElement) {
         if (cur.matches('#root, #app, body')) break;
+        if (isBreadcrumbOrFileHeader(cur)) break;
         const cr = cur.getBoundingClientRect();
         if (cr.height > 64) break;
         if (cr.top < 20 || cr.height < 24 || cr.width < 180) continue;
@@ -1643,7 +1760,7 @@
           if (backFwdRe.test(hint)) hasBackFwd = true;
         }
         const hasUrlInput = Boolean(cur.querySelector('input, [role="textbox"]'));
-        const hasUrlText = btns.length >= 2 && urlTextRe.test(cur.textContent || '');
+        const hasUrlText = btns.length >= 2 && looksLikeWebUrl(cur.textContent || '', false);
         if ((hasRefresh && hasBackFwd) || hasUrlInput || hasUrlText) {
           inspectToolbarBar(cur);
           break;
@@ -1654,20 +1771,21 @@
     // Detector 3: URL <input> / [role="textbox"] fallback (handles bare hostnames like zh.postal.wiki/...)
     const urlHintRe = /(url|address|omnibox|search or enter|网址|地址|链接|搜索或输入)/i;
     for (const inp of searchRoot.querySelectorAll('input, [role="textbox"]')) {
-      if (inp.closest(excludeSel) || inp.closest('[data-agy-star-topbar], [aria-label="File Viewer header"]')) continue;
+      if (inp.closest(excludeSel) || inp.closest('[data-agy-star-topbar]') || isBreadcrumbOrFileHeader(inp)) continue;
       const ir = inp.getBoundingClientRect();
       if (ir.top < 20 || ir.top > 160 || ir.width < 60) continue;
       const hint = `${inp.getAttribute('aria-label') || ''} ${inp.getAttribute('placeholder') || ''} ${inp.getAttribute('data-testid') || ''} ${inp.getAttribute('title') || ''}`;
       const rawVal = ((typeof inp.value === 'string' ? inp.value : inp.textContent) || '').trim();
-      let isUrlBar = urlHintRe.test(hint) || urlValRe.test(rawVal);
+      let isUrlBar = urlHintRe.test(hint) || looksLikeWebUrl(rawVal, true);
       let cur = inp.parentElement;
       for (let d = 0; cur && d < 8; d++, cur = cur.parentElement) {
         if (cur.matches('#root, #app, body')) break;
+        if (isBreadcrumbOrFileHeader(cur)) break;
         const cr = cur.getBoundingClientRect();
         if (cr.height > 64) break;
         if (cr.top < 20 || cr.height < 24 || cr.width < 180) continue;
         const btnCount = cur.querySelectorAll('button').length;
-        if (!isUrlBar && btnCount >= 3 && urlTextRe.test(cur.textContent || '')) {
+        if (!isUrlBar && btnCount >= 3 && looksLikeWebUrl(cur.textContent || '', false)) {
           isUrlBar = true;
         }
         if (isUrlBar && btnCount >= 2) {
@@ -1681,13 +1799,13 @@
     if (raw.length === 0) {
       for (const el of searchRoot.querySelectorAll('div, header, nav')) {
         if (seenBars.has(el) || el.closest(excludeSel)) continue;
-        if (el.matches('[data-agy-star-topbar], [role="tablist"], [aria-label="File Viewer header"]') || el.closest('[data-agy-star-topbar], [role="tablist"], [aria-label="File Viewer header"]')) continue;
+        if (el.matches('[data-agy-star-topbar], [role="tablist"]') || el.closest('[data-agy-star-topbar], [role="tablist"]') || isBreadcrumbOrFileHeader(el)) continue;
         const r = el.getBoundingClientRect();
         if (r.top < 20 || r.top > 120 || r.height < 28 || r.height > 64 || r.width < 240) continue;
         const btnCount = el.querySelectorAll('button').length;
         if (btnCount < 4) continue;
         const hasInput = Boolean(el.querySelector('input, [role="textbox"]'));
-        const hasDomain = urlTextRe.test(el.textContent || '');
+        const hasDomain = looksLikeWebUrl(el.textContent || '', false);
         if (!hasInput && !hasDomain) continue;
         let pane = el.parentElement;
         for (let d = 0; pane && d < 8; d++) {
@@ -1767,6 +1885,7 @@
   function syncBrowserCutout(resultArg, fromObserver = false) {
     const empty = { holes: [], panes: [], holeEls: [] };
     const clearCutout = () => {
+      const hadBrowserOpen = document.documentElement.hasAttribute('data-agy-star-browser-open');
       document.documentElement.removeAttribute('data-agy-star-browser-open');
       if (layer) {
         layer.style.clipPath = '';
@@ -1785,6 +1904,9 @@
       browserResizeObserver?.disconnect();
       browserObservedEls.clear();
       lastBrowserCutoutKey = '';
+      if (hadBrowserOpen && fromObserver) {
+        scheduleScan();
+      }
     };
 
     if (!active || !layer || layer.style.display === 'none' || !getActiveWallpaper()) {
@@ -3103,7 +3225,7 @@
         </div>
         <div class="agy-sp-row" data-feature="composer">
           <div class="agy-sp-row-head"><span>${t('输入栏美化 · 星穹微缩景', 'Composer diorama')}</span></div>
-          <div class="agy-sp-grid" style="grid-template-columns:1fr 1fr 1fr 1fr;">
+          <div class="agy-sp-grid">
             <button type="button" class="agy-sp-btn" data-composer-act="orbit">${t('星轨月台', 'Orbit')}</button>
             <button type="button" class="agy-sp-btn" data-composer-act="mountain">${t('紫雾星山', 'Mountain')}</button>
             <button type="button" class="agy-sp-btn" data-composer-act="off">${t('关闭', 'Off')}</button>
