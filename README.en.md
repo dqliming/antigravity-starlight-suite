@@ -2,11 +2,11 @@
 
 # ✦ Antigravity Starlight Suite
 
-**Non-invasive Spotless Dual-Style Master Wallpapers + Built-in Browser Cutout (`v0.3.3`), Dynamic Composer Dioramas + 5-Act Cinema Showcase + Live Quota Weather, 110+ Line Multi-Context 6-State Pet, `Antigravity, GO!!!` Launch Splash, Starburst Comet Engine, Reasoning Effort Slider & Optional `zh-CN` Localization Suite for Google Antigravity**
+**Non-invasive Spotless Dual-Style Master Wallpapers + Built-in Browser Cutout Hotfix (`v0.3.4`), Dynamic Composer Dioramas + 5-Act Cinema Showcase + Live Quota Weather, 110+ Line Multi-Context 6-State Pet, `Antigravity, GO!!!` Launch Splash, Starburst Comet Engine, Reasoning Effort Slider & Optional `zh-CN` Localization Suite for Google Antigravity**
 
 > **License Scope**: Code is **MIT** / Character & artwork assets are **non-commercial** (see [`NOTICE.md`](./NOTICE.md)) · **Security**: Local CDP port binds strictly to **`127.0.0.1`** (never exposed to LAN or Internet)
 
-[![Version](https://img.shields.io/badge/Release-v0.3.3_Spotless_Wallpapers_%2B_Browser_Cutout_%2B_Star_Polish-8b5cf6.svg)](#v033-live--roadmap)
+[![Version](https://img.shields.io/badge/Release-v0.3.4_Browser_Cutout_Hotfix_%2B_Spotless_Wallpapers-8b5cf6.svg)](#v034-live--roadmap)
 [![License: MIT](https://img.shields.io/badge/License-MIT_(Code)-7c5cff.svg)](./LICENSE)
 [![Zero Invasive](https://img.shields.io/badge/Injection-100%25_Zero--Invasive_CDP-38bdf8.svg)](#how-it-works)
 [![i18n](https://img.shields.io/badge/Localization-Optional_zh--CN_Pack-f472b6.svg)](#installation)
@@ -44,7 +44,7 @@ English | [简体中文](./README.md)
 
 ---
 
-## ✨ What's Inside (`v0.3.3`)
+## ✨ What's Inside (`v0.3.4`)
 
 One zero-dependency, **100% non-invasive** suite that transforms Google Antigravity's desktop UI via local Chrome DevTools Protocol (CDP) runtime injection — **never touching `Antigravity.app`, `Antigravity.exe`, or `app.asar`**.
 
@@ -179,7 +179,7 @@ node scripts/launch-starlight.mjs --bundle dist/custom.js
 
 ---
 
-## 🗺️ `v0.3.3` Live & Roadmap
+## 🗺️ `v0.3.4` Live & Roadmap
 
 - ✅ **Live in `v0.2.x`**: 4-Tier Dynamic Sky (`Soft` / `Vivid` / `Starburst` / `Off`) + Showcase Mode + 8-State Almanac + Windows GUI Installer + 4-Slot Wallpaper Studio + Full EN/`zh-CN` Runtime + `--no-skin` Mode + 🚀 `Antigravity, GO!!!` Launch Splash (`v0.2.2`) + 🐱 6-State Live2D Official `runState` Synced Pet (`v0.2.4`).
 - ✅ **🌌 `v0.3.1` Stable Live**: Dynamic Composer Dioramas (**Starlight Orbit** × **Violet Mist Mountain**) + **Whole-Bar Coordinated Send Messengers** + **8-State Live Quota Weather** + physical `z-index: -1` workspace layering + clean home-screen suggestion hiding + Showcase Mode support + **110+ line bilingual multi-context pet quote engine**.
@@ -189,6 +189,7 @@ node scripts/launch-starlight.mjs --bundle dist/custom.js
   - **Slender Optical Stars & Cross-Layer Clearance (`star-motion.js` V13_5)**: cubic-Bezier razor-slender concave star sprites eliminating bulky diamond shapes, plus cross-layer collision clearance around all 22 baked hero stars & needle glints;
   - **Smart Whitelist Dock Riding (`star-composer.js` V24)**: 24-level chat-scroller exclusion + interactive dock-card whitelist preventing false lifts on DSH glass chat bubbles, riding neatly on compact cards (`≤ 420px`) and fading out cleanly on extra-tall cards (`> 420px`);
   - **Community Fixes Merged (Thanks `@BD3QWS` · PR #11)**: built-in browser `WebContentsView` `evenodd` wallpaper cutout, browser URL bar auto-ink double-render fix, dark-on-dark auto-ink cascade fix for opaque panels, and Windows installer parent-first process close race fix.
+- ✅ **🩹 `v0.3.4` Hotfix Live (Thanks `@BD3QWS` · PR #12)**: fixed silent drop of toolbar-detected browser holes (`isVisibleRect`), added native `.browser-hole-ancestor` Detector 0 with `polygon(evenodd)` cutouts & snapshot background preservation, and lowered `#root` to `z-index: 0` so the browser agent red `■ Stop` button stays cleanly clickable under wallpaper.
 - **🌸 `v0.3.x` Next Polish**: the 3rd composer diorama preset (**Starlight Lily Garden**).
 - **🎬 `v0.4.0` Dynamic Animation Milestone**:
   - **Live Character Wallpapers**: I2V loop-locked animated character wallpapers fused with code-driven optical starlight;
