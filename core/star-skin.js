@@ -8,10 +8,10 @@
   const { withZh = true, includeMotion = true, includePet = true, includeComposer = true, taskUiCss = '' } = config || {};
   const t = (zh, en) => withZh ? zh : en;
 
-  const STATE_KEY = '__agyStarSkinRuntimeV15_16';
+  const STATE_KEY = '__agyStarSkinRuntimeV15_17';
   const PREF_KEY = 'agyStarSkinPrefsV4';
   const SPLASH_SESSION_KEY = 'agyStarSplashPlayedV1';
-  for (const oldKey of ['__agyStarSkinRuntimeV1', '__agyStarSkinRuntimeV2', '__agyStarSkinRuntimeV3', '__agyStarSkinRuntimeV4', '__agyStarSkinRuntimeV5', '__agyStarSkinRuntimeV6', '__agyStarSkinRuntimeV7', '__agyStarSkinRuntimeV8', '__agyStarSkinRuntimeV9', '__agyStarSkinRuntimeV10', '__agyStarSkinRuntimeV11', '__agyStarSkinRuntimeV12', '__agyStarSkinRuntimeV13', '__agyStarSkinRuntimeV14', '__agyStarSkinRuntimeV14_1', '__agyStarSkinRuntimeV14_2', '__agyStarSkinRuntimeV14_3', '__agyStarSkinRuntimeV14_4', '__agyStarSkinRuntimeV14_5', '__agyStarSkinRuntimeV14_6', '__agyStarSkinRuntimeV14_7', '__agyStarSkinRuntimeV14_8', '__agyStarSkinRuntimeV14_9', '__agyStarSkinRuntimeV15_0', '__agyStarSkinRuntimeV15_1', '__agyStarSkinRuntimeV15_2', '__agyStarSkinRuntimeV15_3', '__agyStarSkinRuntimeV15_4', '__agyStarSkinRuntimeV15_5', '__agyStarSkinRuntimeV15_6', '__agyStarSkinRuntimeV15_7', '__agyStarSkinRuntimeV15_8', '__agyStarSkinRuntimeV15_9', '__agyStarSkinRuntimeV15_10', '__agyStarSkinRuntimeV15_11', '__agyStarSkinRuntimeV15_12', '__agyStarSkinRuntimeV15_13', '__agyStarSkinRuntimeV15_14', '__agyStarSkinRuntimeV15_15']) {
+  for (const oldKey of ['__agyStarSkinRuntimeV1', '__agyStarSkinRuntimeV2', '__agyStarSkinRuntimeV3', '__agyStarSkinRuntimeV4', '__agyStarSkinRuntimeV5', '__agyStarSkinRuntimeV6', '__agyStarSkinRuntimeV7', '__agyStarSkinRuntimeV8', '__agyStarSkinRuntimeV9', '__agyStarSkinRuntimeV10', '__agyStarSkinRuntimeV11', '__agyStarSkinRuntimeV12', '__agyStarSkinRuntimeV13', '__agyStarSkinRuntimeV14', '__agyStarSkinRuntimeV14_1', '__agyStarSkinRuntimeV14_2', '__agyStarSkinRuntimeV14_3', '__agyStarSkinRuntimeV14_4', '__agyStarSkinRuntimeV14_5', '__agyStarSkinRuntimeV14_6', '__agyStarSkinRuntimeV14_7', '__agyStarSkinRuntimeV14_8', '__agyStarSkinRuntimeV14_9', '__agyStarSkinRuntimeV15_0', '__agyStarSkinRuntimeV15_1', '__agyStarSkinRuntimeV15_2', '__agyStarSkinRuntimeV15_3', '__agyStarSkinRuntimeV15_4', '__agyStarSkinRuntimeV15_5', '__agyStarSkinRuntimeV15_6', '__agyStarSkinRuntimeV15_7', '__agyStarSkinRuntimeV15_8', '__agyStarSkinRuntimeV15_9', '__agyStarSkinRuntimeV15_10', '__agyStarSkinRuntimeV15_11', '__agyStarSkinRuntimeV15_12', '__agyStarSkinRuntimeV15_13', '__agyStarSkinRuntimeV15_14', '__agyStarSkinRuntimeV15_15', '__agyStarSkinRuntimeV15_16']) {
     try { window[oldKey]?.destroy?.(); } catch (_) {}
   }
   if (window[STATE_KEY]?.installed && window[STATE_KEY]?.doc === document) return;
@@ -1276,7 +1276,7 @@
 
       const pointCache = new Map();
       for (const scope of scanScopes) {
-        const inkNodes = scope.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, blockquote, span, a, label, button, div, time, strong, em, svg, pre, code, input, textarea, [contenteditable="true"]');
+        const inkNodes = scope.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, blockquote, span, a, label, button, div, time, strong, em, b, i, small, kbd, summary, dt, dd, td, th, caption, svg, pre, code, input, textarea, [contenteditable="true"]');
         for (const el of inkNodes) {
           syncElementAutoInk(el, autoInkMode, pointCache);
         }

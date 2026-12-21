@@ -4,7 +4,7 @@
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   if (location.protocol === 'plugin:') return;
 
-  const STATE_KEY = '__agyStarComposerRuntimeV24';
+  const STATE_KEY = '__agyStarComposerRuntimeV25';
   const PREF_KEY = 'agyStarComposerPrefsV1';
   const VALID_PRESETS = new Set(['orbit', 'mountain', 'off']);
   for (const oldKey of [
@@ -31,6 +31,7 @@
     '__agyStarComposerRuntimeV21',
     '__agyStarComposerRuntimeV22',
     '__agyStarComposerRuntimeV23',
+    '__agyStarComposerRuntimeV24',
     STATE_KEY
   ]) {
     try { window[oldKey]?.destroy?.(); } catch (_) {}
@@ -1164,7 +1165,7 @@
     return false;
   }
 
-  const DOCK_ACTION_BTN_RE = /^(?:跳过|继续|提交|批准|允许|拒绝|取消|发送|排队|确认|下一步|Skip|Continue|Submit|Approve|Allow|Reject|Deny|Cancel|Confirm|Next|Queued|Dismiss|Accept|Decline)$/i;
+  const DOCK_ACTION_BTN_RE = /^(?:跳过|继续|提交|批准|允许|拒绝|取消|发送|排队|确认|下一步|Skip|Continue|Submit|Approve|Allow|Reject|Deny|Cancel|Confirm|Next|Queued|Dismiss|Accept|Decline)(?:\s*[↵⏎→])?$/i;
 
   function isInsideMainChatScrollDeep(el, comp) {
     let cur = el;
@@ -1197,13 +1198,12 @@
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') < 0.1) return false;
       const isCard = hasRoundedCardSurface(el);
-      if (!isCard) return false;
       const sr = el.getBoundingClientRect();
       const alignedW = sr.width >= baseRect.width * 0.62 && sr.width <= baseRect.width + 64;
       const alignedX = Math.abs(sr.left - baseRect.left) <= 48;
-      if (!alignedW || !alignedX || sr.height < 28) return false;
+      if (!alignedW || !alignedX || sr.height < 28 || sr.height > window.innerHeight * 0.78) return false;
 
-      // Strong whitelist fingerprint: must be a real interactive dock card (ask_question / approval / queued bar),
+      // Strong whitelist fingerprint: must be a real interactive dock card (ask_question / approval / download prompt / queued bar),
       // NEVER a passive chat markdown bubble!
       const btns = el.querySelectorAll('button, [role="button"]');
       let hasActionBtn = false;
@@ -1217,6 +1217,7 @@
       const hasFormInput = Boolean(el.querySelector('input, textarea, [role="radio"], [role="option"], [role="checkbox"]'));
       const hasPager = /\b\d+\s*\/\s*\d+\b/.test((el.textContent || '').slice(0, 220));
       const isCompactDockBar = sr.height <= 96 && btns.length >= 1;
+      if (!isCard && !hasActionBtn && !hasFormInput) return false;
       if (!hasActionBtn && !hasFormInput && !hasPager && !isCompactDockBar) return false;
 
       return true;
@@ -1260,19 +1261,24 @@
             for (const hit of hits) {
               if (!hit || hit.closest?.('[data-agy-star-ui], [data-agy-showcase-suggest]') || comp.contains(hit)) continue;
               let cand = hit;
-              for (let up = 0; up < 10 && cand && cand !== document.body; up += 1) {
+              let outermostRect = null;
+              for (let up = 0; up < 14 && cand && cand !== document.body; up += 1) {
                 if (cand === comp || cand.contains(comp)) break;
                 if (isInteractiveComposerDockCard(cand, comp, baseRect)) {
                   const cr = cand.getBoundingClientRect();
                   const touchingTop = cr.bottom <= anchorTop + 28 && cr.bottom >= anchorTop - 48;
                   if (touchingTop && cr.top < anchorTop - 16) {
-                    matchedRect = cr;
-                    break;
+                    if (!outermostRect || cr.top < outermostRect.top) {
+                      outermostRect = cr;
+                    }
                   }
                 }
                 cand = cand.parentElement;
               }
-              if (matchedRect) break;
+              if (outermostRect) {
+                matchedRect = outermostRect;
+                break;
+              }
             }
             if (matchedRect) break;
           }
