@@ -134,6 +134,31 @@ function buildSkinLayer(opts) {
       dataUri: toDataUri(file, `image/${mediaType}`)
     });
   }
+  const livePresetsPath = path.join(ROOT, 'assets', 'wallpapers', 'live-presets.json');
+  if (fs.existsSync(livePresetsPath)) {
+    const liveSpecs = JSON.parse(readUtf8(livePresetsPath));
+    for (const spec of liveSpecs) {
+      if (!spec || !spec.id || !spec.videoFile || !spec.poster) continue;
+      const videoPath = path.join(ROOT, 'assets', 'wallpapers', spec.videoFile);
+      const posterPath = path.join(ROOT, 'assets', 'wallpapers', spec.poster);
+      if (!fs.existsSync(videoPath) || !fs.existsSync(posterPath)) continue;
+      const mediaType = mi[path.extname(posterPath).toLowerCase()];
+      if (!mediaType) continue;
+      const displayName = opts.withZh ? spec.zh : spec.en;
+      wallpapers.push({
+        id: spec.id,
+        label: displayName,
+        short: displayName,
+        tone: spec.tone === 'light' ? 'light' : 'dark',
+        x: 1,
+        y: 0.5,
+        zoom: 1,
+        nativeMotion: true,
+        dataUri: toDataUri(posterPath, `image/${mediaType}`),
+        videoFile: spec.videoFile
+      });
+    }
+  }
   if (wallpapers.length === 0) {
     throw new Error('At least one wallpaper slot must remain enabled.');
   }
@@ -194,7 +219,7 @@ function main() {
   const opts = parseArgs(process.argv.slice(2));
   const banner = [
     '/*',
-    ' * antigravity-starlight-suite v0.3.5 — Non-invasive runtime overlay bundle',
+    ' * antigravity-starlight-suite v0.4.0-rc1 — Non-invasive runtime overlay bundle',
     ' * Built with zero third-party dependencies. Never modifies official app files.',
     ' */'
   ].join('\n');

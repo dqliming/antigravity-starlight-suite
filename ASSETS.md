@@ -14,6 +14,7 @@ All four wallpapers are lossless/high-quality WebP renders derived from AI-assis
 | `starcat_A_dark.webp` | `a-dark` | 暗紫星海（推荐） | Dark | Deep twilight indigo-violet nebula + auto dark-ink glass mode |
 | `starcat_B_light.webp` | `b-light` | 浅紫特写 | Light | Full-height close-up portrait crop with edge-guided anime line sharpening |
 | `starcat_B_dark.webp` | `b-dark` | 暗紫特写 | Dark | Full-height dark close-up portrait crop with edge-guided anime line sharpening |
+| `starcat_live_dark.mp4` | `a-dark-live` | 暗紫·动态版 / Midnight Live | Dark | 1080p seamless looping live character animation (streamed via loopback `127.0.0.1` media server, right-character feathered canvas overlay) |
 
 ---
 

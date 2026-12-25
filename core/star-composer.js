@@ -4,7 +4,7 @@
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   if (location.protocol === 'plugin:') return;
 
-  const STATE_KEY = '__agyStarComposerRuntimeV25';
+  const STATE_KEY = '__agyStarComposerRuntimeV26';
   const PREF_KEY = 'agyStarComposerPrefsV1';
   const VALID_PRESETS = new Set(['orbit', 'mountain', 'off']);
   for (const oldKey of [
@@ -32,6 +32,7 @@
     '__agyStarComposerRuntimeV22',
     '__agyStarComposerRuntimeV23',
     '__agyStarComposerRuntimeV24',
+    '__agyStarComposerRuntimeV25',
     STATE_KEY
   ]) {
     try { window[oldKey]?.destroy?.(); } catch (_) {}
@@ -243,6 +244,8 @@
         opacity: 0;
         transition: opacity 0.35s ease !important;
         user-select: none !important;
+        contain: layout style !important;
+        will-change: transform, opacity !important;
       }
       #agy-star-composer-stage.visible { opacity: 1; }
       #agy-star-composer-stage.occluded { opacity: 0 !important; }
@@ -1303,6 +1306,12 @@
     return cachedDockResult;
   }
 
+  let lastStageLeft = NaN;
+  let lastStageTop = NaN;
+  let lastStageW = NaN;
+  let lastStageH = NaN;
+  let lastMidOp = '';
+
   function syncGeometry() {
     if (!stageEl || prefs.preset === 'off') return false;
     const comp = findActiveComposer();
@@ -1325,14 +1334,37 @@
     const w = Math.round(r.width);
     const left = Math.round(r.left);
     const top = Math.round(r.top - dock.lift - 53);
-    stageEl.classList.toggle('occluded', dock.hideForTallCard || top < 24);
-    stageEl.style.left = `${left}px`;
-    stageEl.style.top = `${top}px`;
-    stageEl.style.width = `${w}px`;
-    stageEl.style.height = `${stageH}px`;
+    const nextOcc = dock.hideForTallCard || top < 24;
+    if (stageEl.classList.contains('occluded') !== nextOcc) {
+      stageEl.classList.toggle('occluded', nextOcc);
+    }
+    if (left !== lastStageLeft) {
+      lastStageLeft = left;
+      stageEl.style.left = `${left}px`;
+    }
+    if (top !== lastStageTop) {
+      lastStageTop = top;
+      stageEl.style.top = `${top}px`;
+    }
+    if (w !== lastStageW) {
+      lastStageW = w;
+      stageEl.style.width = `${w}px`;
+    }
+    if (stageH !== lastStageH) {
+      lastStageH = stageH;
+      stageEl.style.height = `${stageH}px`;
+    }
 
-    const mid = stageEl.querySelector('.agy-sc-mid, .agy-sc-mt-mid');
-    if (mid && !cinema.active) mid.style.opacity = w < 440 ? '0' : '1';
+    if (!cinema.active) {
+      const nextMidOp = w < 440 ? '0' : '1';
+      if (nextMidOp !== lastMidOp) {
+        const mid = stageEl.querySelector('.agy-sc-mid, .agy-sc-mt-mid');
+        if (mid) {
+          lastMidOp = nextMidOp;
+          mid.style.opacity = nextMidOp;
+        }
+      }
+    }
 
     if (w !== stageW && canvasEl) {
       stageW = w;

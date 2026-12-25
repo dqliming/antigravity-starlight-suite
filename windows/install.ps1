@@ -105,6 +105,15 @@ try {
   & $node @buildArgs
   if ($LASTEXITCODE -ne 0) { throw 'The Starlight bundle could not be built.' }
   Copy-Item -LiteralPath (Join-Path $repo 'scripts\launch-starlight.mjs') -Destination $stage
+  $liveMediaFiles = Get-ChildItem -LiteralPath (Join-Path $repo 'assets\wallpapers') -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.Extension -in @('.mp4', '.webm') }
+  if ($liveMediaFiles) {
+    $mediaDir = Join-Path $stage 'media'
+    New-Item -ItemType Directory -Force -Path $mediaDir | Out-Null
+    foreach ($mf in $liveMediaFiles) {
+      Copy-Item -LiteralPath $mf.FullName -Destination (Join-Path $mediaDir $mf.Name)
+    }
+  }
   foreach ($name in @('launch.ps1', 'uninstall.ps1', 'starlight-common.ps1')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $stage
   }

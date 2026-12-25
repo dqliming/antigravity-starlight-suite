@@ -21,6 +21,7 @@ const ROOT = path.resolve(__dirname, '..');
 function parseArgs(argv) {
   const opts = {
     bundle: path.join(ROOT, 'dist', 'starlight-bundle.js'),
+    mediaDir: process.env.AGY_STARLIGHT_MEDIA_DIR || '',
     port: Number(process.env.AGY_STARLIGHT_PORT || 9229),
     app: process.env.AGY_STARLIGHT_APP || '',
     attachOnly: false,
@@ -37,6 +38,8 @@ function parseArgs(argv) {
       break;
     } else if (a === '--bundle' && argv[i + 1]) {
       opts.bundle = path.resolve(argv[++i]);
+    } else if (a === '--media-dir' && argv[i + 1]) {
+      opts.mediaDir = path.resolve(argv[++i]);
     } else if (a === '--port' && argv[i + 1]) {
       opts.port = Number(argv[++i]);
     } else if (a === '--app' && argv[i + 1]) {
@@ -55,21 +58,138 @@ function parseArgs(argv) {
       console.log(`Usage: node scripts/launch-starlight.mjs [options] [-- <antigravity args>]
 
 Options:
-  --bundle <file>  Path to compiled starlight-bundle.js
-  --port <num>     Local CDP debugging port (default: 9229)
-  --app <path>     Custom path to Antigravity executable
-  --attach-only    Do not launch Antigravity; attach to an already running CDP port
-  --fresh          Launch in a new debugging session and reject an occupied CDP port
-  --ready-file     Write this file after the first successful injection
-  --log-file       Append launcher diagnostics to this file
-  --quiet          Reduce status log output
-  -h, --help       Show this help message`);
+  --bundle <file>     Path to compiled starlight-bundle.js
+  --media-dir <dir>   Directory hosting live wallpaper MP4/WebM assets
+  --port <num>        Local CDP debugging port (default: 9229)
+  --app <path>        Custom path to Antigravity executable
+  --attach-only       Do not launch Antigravity; attach to an already running CDP port
+  --fresh             Launch in a new debugging session and reject an occupied CDP port
+  --ready-file        Write this file after the first successful injection
+  --log-file          Append launcher diagnostics to this file
+  --quiet             Reduce status log output
+  -h, --help          Show this help message`);
       process.exit(0);
     }
   }
   if (!Number.isInteger(opts.port) || opts.port < 1 || opts.port > 65535) throw new Error('Invalid CDP port');
   if (opts.attachOnly && opts.fresh) throw new Error('--attach-only and --fresh cannot be combined');
   return opts;
+}
+
+const LIVE_MEDIA_MIME = {
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg'
+};
+
+function resolveMediaDir(opts) {
+  const candidates = [
+    opts.mediaDir,
+    path.join(path.dirname(opts.bundle), 'media'),
+    path.join(ROOT, 'assets', 'wallpapers')
+  ].filter(Boolean);
+  for (const dir of candidates) {
+    try {
+      if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) continue;
+      const entries = fs.readdirSync(dir);
+      if (entries.some((f) => /\.(mp4|webm)$/i.test(f))) {
+        return dir;
+      }
+    } catch (_) {}
+  }
+  return '';
+}
+
+function startLoopbackMediaServer(mediaDir, log) {
+  if (!mediaDir) return Promise.resolve({ server: null, baseUrl: '' });
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        res.writeHead(405);
+        res.end();
+        return;
+      }
+      let reqPath = '/';
+      try {
+        reqPath = decodeURIComponent(new URL(req.url || '/', 'http://127.0.0.1').pathname);
+      } catch (_) {
+        res.writeHead(400);
+        res.end();
+        return;
+      }
+      const name = path.basename(reqPath);
+      if (!name || name !== reqPath.replace(/^\/+/, '') || name.includes('..')) {
+        res.writeHead(403);
+        res.end();
+        return;
+      }
+      const ext = path.extname(name).toLowerCase();
+      const mime = LIVE_MEDIA_MIME[ext];
+      if (!mime) {
+        res.writeHead(403);
+        res.end();
+        return;
+      }
+      const filePath = path.join(mediaDir, name);
+      let stat;
+      try {
+        stat = fs.statSync(filePath);
+        if (!stat.isFile()) throw new Error('not a file');
+      } catch (_) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      const total = stat.size;
+      const commonHeaders = {
+        'Content-Type': mime,
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'public, max-age=3600',
+        'Access-Control-Allow-Origin': '*'
+      };
+      const rangeHeader = req.headers.range;
+      if (rangeHeader && /^bytes=\d*-\d*$/i.test(rangeHeader)) {
+        const [rawStart, rawEnd] = rangeHeader.replace(/^bytes=/i, '').split('-');
+        let start = rawStart === '' ? 0 : Number(rawStart);
+        let end = rawEnd === '' ? total - 1 : Number(rawEnd);
+        if (rawStart === '' && rawEnd !== '') {
+          start = Math.max(0, total - Number(rawEnd));
+          end = total - 1;
+        }
+        if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end >= total || start > end) {
+          res.writeHead(416, { ...commonHeaders, 'Content-Range': `bytes */${total}` });
+          res.end();
+          return;
+        }
+        const len = end - start + 1;
+        res.writeHead(206, {
+          ...commonHeaders,
+          'Content-Range': `bytes ${start}-${end}/${total}`,
+          'Content-Length': String(len)
+        });
+        if (req.method === 'HEAD') { res.end(); return; }
+        fs.createReadStream(filePath, { start, end }).pipe(res);
+        return;
+      }
+      res.writeHead(200, { ...commonHeaders, 'Content-Length': String(total) });
+      if (req.method === 'HEAD') { res.end(); return; }
+      fs.createReadStream(filePath).pipe(res);
+    });
+    server.on('error', (err) => {
+      log(`Live wallpaper media server skipped: ${err.message}`);
+      resolve({ server: null, baseUrl: '' });
+    });
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      const baseUrl = port ? `http://127.0.0.1:${port}` : '';
+      if (baseUrl) log(`Live wallpaper loopback server ready at ${baseUrl} (${mediaDir})`);
+      resolve({ server, baseUrl });
+    });
+  });
 }
 
 function findAntigravityBinary(customPath) {
@@ -397,9 +517,16 @@ async function run(opts, log) {
     throw new Error(`Bundle not found: ${opts.bundle}. Run node scripts/build-bundle.mjs.`);
   }
 
-  const bundleSource = fs.readFileSync(opts.bundle, 'utf8');
+  const rawBundleSource = fs.readFileSync(opts.bundle, 'utf8');
+  const mediaDir = resolveMediaDir(opts);
+  const { server: mediaServer, baseUrl: mediaBaseUrl } = await startLoopbackMediaServer(mediaDir, log);
+  const bundleSource = mediaBaseUrl
+    ? `window.__AGY_STAR_MEDIA_BASE__ = ${JSON.stringify(mediaBaseUrl)};\n${rawBundleSource}`
+    : rawBundleSource;
   const fingerprint = crypto.createHash('sha256').update(bundleSource).digest('hex').slice(0, 12);
   const cdpUrl = `http://127.0.0.1:${opts.port}/json/list`;
+
+  try {
 
   let cdpReady = false;
   try {
@@ -500,6 +627,9 @@ async function run(opts, log) {
       log('Antigravity closed. Exiting watcher.');
       break;
     }
+  }
+  } finally {
+    try { mediaServer?.close(); } catch (_) {}
   }
 }
 

@@ -685,7 +685,15 @@
     "Close Saved Tabs": "关闭已保存标签页",
     "Pin Tab": "固定标签页",
     "Unpin Tab": "取消固定标签页",
-    "Duplicate Tab": "复制标签页"
+    "Duplicate Tab": "复制标签页",
+    "Upload exceeds size limit": "上传文件超出大小限制",
+    "This file exceeds the 20 MB upload limit.": "该文件超出了 20 MB 的上传大小限制。",
+    "Use Google Drive for large uploads": "大文件请使用 Google Drive 上传",
+    "Put large folders or batches of files in Google Drive, then sign in to your Google Drive account to reference them directly with @drive.": "可将大文件夹或批量文件放入 Google Drive，登录账号后直接用 @drive 引用。",
+    "Put large folders or batches of files in Google Drive, then sign in to your Google Drive account to reference them directly with": "可将大文件夹或批量文件放入 Google Drive，登录账号后直接引用",
+    "Direct upload limits: up to 15 files and 20 MB per message, or 1,000 files per folder.": "直接上传限制：每条消息最多 15 个文件且不超过 20 MB，单个文件夹最多 1,000 个文件。",
+    "Not now": "暂不",
+    "Sign in to Google Drive": "登录 Google Drive"
   },
   "greetings": [
     "星光就绪，今天想构建些什么？",

@@ -2,14 +2,14 @@
 
 # ✦ Antigravity Starlight Suite
 
-**Non-invasive Spotless Dual-Style Master Wallpapers + File/Code Viewer Cutout Guard Hotfix (`v0.3.5`), Dynamic Composer Dioramas + 5-Act Cinema Showcase + Live Quota Weather, 110+ Line Multi-Context 6-State Pet, `Antigravity, GO!!!` Launch Splash, Starburst Comet Engine, Reasoning Effort Slider & Optional `zh-CN` Localization Suite for Google Antigravity**
+**Non-invasive `v0.4.0-rc1` Live Animated Character Wallpaper (`Midnight Live` 1080p) + Official `zh-CN` Slogan & Compositor Anti-Flicker Polish, Dynamic Composer Dioramas + 5-Act Cinema Showcase + Live Quota Weather, 110+ Line Multi-Context 6-State Pet, `Antigravity, GO!!!` Launch Splash, Starburst Comet Engine, Reasoning Effort Slider & Optional Legacy `zh-CN` Pack for Google Antigravity**
 
-> **License Scope**: Code is **MIT** / Character & artwork assets are **non-commercial** (see [`NOTICE.md`](./NOTICE.md)) · **Security**: Local CDP port binds strictly to **`127.0.0.1`** (never exposed to LAN or Internet)
+> **License Scope**: Code is **MIT** / Character & artwork assets are **non-commercial** (see [`NOTICE.md`](./NOTICE.md)) · **Security**: Both local CDP and the live-wallpaper media server bind strictly to **`127.0.0.1`** (never exposed to LAN or Internet)
 
-[![Version](https://img.shields.io/badge/Release-v0.3.5_File_Viewer_Cutout_Guard_%2B_UI_Polish-8b5cf6.svg)](#v035-live--roadmap)
+[![Version](https://img.shields.io/badge/Pre--Release-v0.4.0--rc1_Live_Character_Wallpaper_%2B_Polish-8b5cf6.svg)](#v040-rc1-live--roadmap)
 [![License: MIT](https://img.shields.io/badge/License-MIT_(Code)-7c5cff.svg)](./LICENSE)
 [![Zero Invasive](https://img.shields.io/badge/Injection-100%25_Zero--Invasive_CDP-38bdf8.svg)](#how-it-works)
-[![i18n](https://img.shields.io/badge/Localization-Optional_zh--CN_Pack-f472b6.svg)](#installation)
+[![i18n](https://img.shields.io/badge/Localization-Optional_Legacy_%2F_Fallback_zh--CN-f472b6.svg)](#installation)
 [![Platform](https://img.shields.io/badge/Platform-macOS_(Stable)_%7C_Windows_(GUI_Installer)-a855f7.svg)](#installation)
 
 English | [简体中文](./README.md)
@@ -44,7 +44,7 @@ English | [简体中文](./README.md)
 
 ---
 
-## ✨ What's Inside (`v0.3.5`)
+## ✨ What's Inside (`v0.4.0-rc1`)
 
 One zero-dependency, **100% non-invasive** suite that transforms Google Antigravity's desktop UI via local Chrome DevTools Protocol (CDP) runtime injection — **never touching `Antigravity.app`, `Antigravity.exe`, or `app.asar`**.
 
@@ -67,7 +67,8 @@ One zero-dependency, **100% non-invasive** suite that transforms Google Antigrav
   - Smooth 60fps Canvas kinematics: clean white curtain → rainbow logo fade-in → high-frequency ignition vibration → vertical supersonic liftoff with 5 colorful speed streams, launch dust motes & progressive `GO → GO! → GO!! → GO!!!` pops → curtain lifts smoothly into your Starlight workspace;
   - Built-in 4-stage synthesized Web Audio SFX (crystal chime, thruster hiss/growl, supersonic whoosh, bang pops — zero external audio files);
   - **Zero-friction controls**: plays once per cold launch, instant 0ms skip on any click / `Esc` / `Space`, plus **`Splash:On/Off`**, **`SFX:On/Off`** (persisted across dynamic port restarts), and **`▶ Replay`** buttons right in the settings panel.
-- **4 curated HD WebP presets** in a clean 2×2 switcher with **cross-port persistence** (`localStorage` + `Cookie` timestamp sync — remembers your exact last wallpaper, glass opacity, and scale across restarts):
+- **🎬 New in `v0.4.0-rc1` — `Midnight Live` 1080p Animated Character Wallpaper + 4 Curated HD WebP Presets (Symmetric 2×3 Grid)** with **cross-port persistence** (`localStorage` + `Cookie` timestamp sync — remembers your exact last wallpaper, glass opacity, and scale across restarts):
+  - **Midnight Live** (`a-dark-live`): 1080p seamless looping animated character wallpaper rendered via an offscreen `<video>` decoder + right-side feathered `<canvas>` overlay (keeping the left starlight sky 100% lossless, eliminating macOS Electron video color-shift artifacts, auto-pausing on blur/hidden, and streamed locally via a loopback-only `127.0.0.1` Node media server on macOS & Windows).
   - **Lavender Star Sea** (`a-light`, *Recommended*) & **Twilight Star Sea** (`a-dark`, *Recommended*)
   - **Lavender Close-Up** (`b-light`) & **Twilight Close-Up** (`b-dark`, edge-guided anime line-art sharpening)
 - **Dual Surface Modes**: switch freely between **Frosted Bubbles** and **Full Transparent**.
@@ -94,8 +95,8 @@ One zero-dependency, **100% non-invasive** suite that transforms Google Antigrav
 - **110+ Multi-Context Deck-Shuffled Quote Bank (`zh-CN` & `EN`)**: Fisher-Yates zero-repeat decks across 9 live triggers (**idle pats**, **low-probability italic inner-monologue whispers**, **late-night / morning / noon / evening time-of-day greetings**, **poked while coding**, **rapid-poke flustered mode**, **task completion**, **drag-and-drop landing**, **style switching**, and **summon welcome**), rendered inside crisp layered SVG manga thought bubbles with `72–225px` scaling & `0px` floor docking.
 - **Clean Open SFX**: calibrated gentle volume curve with **Bubble Pop**, **Wooden Tap**, or **Mute**; free drag + edge docking.
 
-### 4. Built-in Optional `zh-CN` Localization & Reasoning Effort Slider
-- **Optional Simplified Chinese (`zh-CN`) UI Pack (`--with-zh` / `-WithZh`)**: full runtime-only Chinese localization covering menus, settings, permission prompts, relative timestamps, and common labels — zero extra Chinese patches needed and zero modifications to official binaries. Omit the flag to keep the native English UI.
+### 4. Optional Legacy / Fallback `zh-CN` Pack & Reasoning Effort Slider
+- **Optional `zh-CN` Compatibility / Fallback Pack (`--with-zh` / `-WithZh`)**: Google Antigravity now ships built-in Simplified Chinese support, so **most users no longer need to enable this flag**; it remains available as a zero-invasive fallback for older builds or untranslated dialogs.
 - **Reasoning Effort Slider**: bundles MIT-licensed [`antigravity-Codex-Claude-effort-slider`](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider) (v1.4.0).
 
 ---
@@ -181,7 +182,13 @@ node scripts/launch-starlight.mjs --bundle dist/custom.js
 
 ---
 
-## 🗺️ `v0.3.5` Live & Roadmap
+## 🗺️ `v0.4.0-rc1` Live & Roadmap
+
+- ✅ **🎬 `v0.4.0-rc1` Pre-Release Live**:
+  - **First Live Character Wallpaper (`Midnight Live` · `a-dark-live`)**: 1080p animated character loop powered by offscreen `<video>` decoding + right-character feathered `<canvas>` compositing (100% lossless left sky, zero macOS Electron color-shift, auto-pause when unfocused) with a built-in zero-dependency `127.0.0.1` loopback HTTP Range server in `launch-starlight.mjs` (macOS & Windows ready);
+  - **Symmetric 2×3 Wallpaper Grid**: clean 5-preset + "Turn off wallpaper" 2×3 layout with automatic grid adaptation for future live slots;
+  - **Bulletproof Multi-Language Home Slogans & Legacy `zh-CN` Positioning**: fixed silent slogan drop under Antigravity's newly launched native `zh-CN` mode via expanded greeting patterns + a language-agnostic empty-home structural fallback, updated `zh-CN` pack positioning to optional legacy/fallback, and added large-upload dialog strings;
+  - **Anti-Flicker GPU Layer Isolation & Typing Performance**: isolated `[data-agy-star-line]` & `.surface-composer` GPU compositing layers to prevent last-line `backdrop-filter` flicker while typing, ignored composer editable DOM churn in `MutationObserver`, cached `star-composer.js` 60fps geometry writes, and merged `auto-ink` `dt/dd/td/th` + outer approval card dock fixes.
 
 - ✅ **Live in `v0.2.x`**: 4-Tier Dynamic Sky (`Soft` / `Vivid` / `Starburst` / `Off`) + Showcase Mode + 8-State Almanac + Windows GUI Installer + 4-Slot Wallpaper Studio + Full EN/`zh-CN` Runtime + `--no-skin` Mode + 🚀 `Antigravity, GO!!!` Launch Splash (`v0.2.2`) + 🐱 6-State Live2D Official `runState` Synced Pet (`v0.2.4`).
 - ✅ **🌌 `v0.3.1` Stable Live**: Dynamic Composer Dioramas (**Starlight Orbit** × **Violet Mist Mountain**) + **Whole-Bar Coordinated Send Messengers** + **8-State Live Quota Weather** + physical `z-index: -1` workspace layering + clean home-screen suggestion hiding + Showcase Mode support + **110+ line bilingual multi-context pet quote engine**.
