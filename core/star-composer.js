@@ -2,9 +2,9 @@
 (function () {
   'use strict';
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  if (location.protocol === 'plugin:') return;
+  if (/^(?:plugin|data|about|chrome|chrome-extension|devtools|blob):$/i.test(location.protocol)) return;
 
-  const STATE_KEY = '__agyStarComposerRuntimeV26';
+  const STATE_KEY = '__agyStarComposerRuntimeV35';
   const PREF_KEY = 'agyStarComposerPrefsV1';
   const VALID_PRESETS = new Set(['orbit', 'mountain', 'off']);
   for (const oldKey of [
@@ -33,6 +33,15 @@
     '__agyStarComposerRuntimeV23',
     '__agyStarComposerRuntimeV24',
     '__agyStarComposerRuntimeV25',
+    '__agyStarComposerRuntimeV26',
+    '__agyStarComposerRuntimeV27',
+    '__agyStarComposerRuntimeV28',
+    '__agyStarComposerRuntimeV29',
+    '__agyStarComposerRuntimeV30',
+    '__agyStarComposerRuntimeV31',
+    '__agyStarComposerRuntimeV32',
+    '__agyStarComposerRuntimeV33',
+    '__agyStarComposerRuntimeV34',
     STATE_KEY
   ]) {
     try { window[oldKey]?.destroy?.(); } catch (_) {}
@@ -136,8 +145,17 @@
 
   let composerEl = null;
   let resizeObs = null;
+  let domObs = null;
   let rafId = 0;
   let lastTs = 0;
+  let lastRenderAt = 0;
+  let lastThemeCheckAt = 0;
+  let lastGeomVerifyAt = 0;
+  let geomDirty = true;
+  let dockDirty = true;
+  let pausedByBlur = false;
+  let blurPauseTimer = 0;
+  let perfMode = ['high', 'balanced', 'eco'].includes(window.__AGY_STAR_PERF_MODE__) ? window.__AGY_STAR_PERF_MODE__ : 'balanced';
   let destroyed = false;
 
   let isDark = detectVisualDark();
@@ -1114,6 +1132,9 @@
   }
 
   function applyThemeClass(silent = false) {
+    const now = performance.now();
+    if (!silent && !cinema.active && (now - lastThemeCheckAt) < 650) return;
+    lastThemeCheckAt = now;
     const nextDark = detectVisualDark();
     const changed = nextDark !== isDark;
     isDark = nextDark;
@@ -1232,10 +1253,12 @@
   let lastDockProbeAt = 0;
   let cachedDockResult = { lift: 0, hideForTallCard: false };
 
-  function probeComposerDockCard(comp, baseRect) {
+  function probeComposerDockCard(comp, baseRect, force = false) {
     const now = performance.now();
-    if (now - lastDockProbeAt < 120) return cachedDockResult;
+    if (!force && !dockDirty) return cachedDockResult;
+    if (!force && (now - lastDockProbeAt) < 220) return cachedDockResult;
     lastDockProbeAt = now;
+    dockDirty = false;
 
     // Relaxed C strategy: ride cleanly atop interactive dock cards <= 420px; softly hide on ultra-tall cards (>420px)
     // so reading long questions stays 100% crisp with zero bleed-through!
@@ -1312,10 +1335,22 @@
   let lastStageH = NaN;
   let lastMidOp = '';
 
-  function syncGeometry() {
+  function syncGeometry(force = false) {
     if (!stageEl || prefs.preset === 'off') return false;
-    const comp = findActiveComposer();
-    if (!comp) {
+    const now = performance.now();
+    if (!force && !geomDirty && !dockDirty && composerEl && composerEl.isConnected && visibleNow && (now - lastGeomVerifyAt) < 2200) {
+      return true;
+    }
+
+    let comp = (composerEl && composerEl.isConnected) ? composerEl : null;
+    let r = comp ? comp.getBoundingClientRect() : null;
+    if (!comp || !r || r.width < 220 || r.height < 36 || r.bottom < 0 || r.top > window.innerHeight) {
+      comp = findActiveComposer();
+      r = comp ? comp.getBoundingClientRect() : null;
+    }
+    if (!comp || !r) {
+      geomDirty = false;
+      lastGeomVerifyAt = now;
       if (visibleNow) {
         visibleNow = false;
         stageEl.classList.remove('visible');
@@ -1324,16 +1359,24 @@
     }
     if (comp !== composerEl) {
       composerEl = comp;
+      dockDirty = true;
       if (resizeObs) {
         try { resizeObs.disconnect(); } catch (_) {}
         try { resizeObs.observe(comp); } catch (_) {}
       }
     }
-    const r = comp.getBoundingClientRect();
-    const dock = probeComposerDockCard(comp, r);
-    const w = Math.round(r.width);
-    const left = Math.round(r.left);
+    const rawW = Math.round(r.width);
+    const rawLeft = Math.round(r.left);
+    const rawTop = Math.round(r.top);
+    if (rawLeft !== lastStageLeft || rawW !== lastStageW || Math.abs(rawTop - (lastStageTop + 53 + cachedDockResult.lift)) > 2) {
+      dockDirty = true;
+    }
+    const dock = probeComposerDockCard(comp, r, force);
+    const w = rawW;
+    const left = rawLeft;
     const top = Math.round(r.top - dock.lift - 53);
+    geomDirty = false;
+    lastGeomVerifyAt = now;
     const nextOcc = dock.hideForTallCard || top < 24;
     if (stageEl.classList.contains('occluded') !== nextOcc) {
       stageEl.classList.toggle('occluded', nextOcc);
@@ -1387,16 +1430,19 @@
     bf.dur = prefs.preset === 'mountain' ? 4.2 : 3.2;
   }
 
-  // ===== 5-Act Cinema Showcase Engine V17 (Scroll Unveil + Layered Cloud Puffs + Fixed Dark->Light & Auto-Restore) =====
+  // ===== Stage Performance Showcase Engine V27 (0s Scroll Unveil + Break-Frame Crane + 1.05s Silk Dawn + Brief Seal) =====
+  let stageModeActive = false;
   const cinema = {
     active: false,
     t: 0,
-    dur: 7.8,
+    dur: 5.95,
     preset: 'mountain',
     toggleDayNight: true,
+    keepStageAfter: false,
     switchedToLight: false,
     restoredWallpaper: false,
     rippleSpawned: false,
+    messengerCueSpawned: false,
     act1LeftCue: false,
     act1MidCue: false,
     act1RightCue: false,
@@ -1441,21 +1487,36 @@
     if (midAnchorEl) midAnchorEl.style.opacity = stageW < 440 ? '0' : '1';
   }
 
-  function abortCinemaShowcase() {
-    if (!cinema.active) return;
-    cinema.active = false;
-    cinema.wake.length = 0;
-    cinema.clouds.length = 0;
-    cinema.petals.length = 0;
-    cinema.waterRings.length = 0;
-    cinema.haloPulses.length = 0;
-    clearCinemaInlineStyles();
-    if (cinema.toggleDayNight && !cinema.restoredWallpaper) {
+  function emitComposerState() {
+    window.dispatchEvent(new CustomEvent('agy-star-composer-state', {
+      detail: { preset: prefs.preset, stageMode: stageModeActive }
+    }));
+  }
+
+  function exitStageMode(restoreDurationMs = 520) {
+    const wasStage = stageModeActive;
+    stageModeActive = false;
+    if (cinema.active) {
+      cinema.active = false;
+      cinema.wake.length = 0;
+      cinema.clouds.length = 0;
+      cinema.petals.length = 0;
+      cinema.waterRings.length = 0;
+      cinema.haloPulses.length = 0;
+      clearCinemaInlineStyles();
+    }
+    if (wasStage || (cinema.toggleDayNight && !cinema.restoredWallpaper)) {
       cinema.restoredWallpaper = true;
       window.dispatchEvent(new CustomEvent('agy-star-skin-command', {
-        detail: { action: 'cinema-restore', durationMs: 420 }
+        detail: { action: 'composer-stage', active: false, durationMs: restoreDurationMs }
       }));
     }
+    emitComposerState();
+  }
+
+  function abortCinemaShowcase() {
+    if (!cinema.active && !stageModeActive) return;
+    exitStageMode(420);
   }
 
   function triggerCinemaShowcase(opts = {}) {
@@ -1464,14 +1525,18 @@
     }
     if (!syncGeometry() && !visibleNow) return;
     clearCinemaInlineStyles();
+    const isStage = opts.stageMode !== false;
+    stageModeActive = isStage;
     cinema.active = true;
     cinema.t = 0;
     cinema.preset = prefs.preset === 'mountain' ? 'mountain' : 'orbit';
-    cinema.dur = 7.22;
+    cinema.dur = isStage ? 5.65 : 6.15;
     cinema.toggleDayNight = opts.toggleDayNight !== false;
+    cinema.keepStageAfter = isStage;
     cinema.switchedToLight = false;
     cinema.restoredWallpaper = false;
     cinema.rippleSpawned = false;
+    cinema.messengerCueSpawned = false;
     cinema.act1LeftCue = false;
     cinema.act1MidCue = false;
     cinema.act1RightCue = false;
@@ -1486,12 +1551,18 @@
     cinema.waterRings.length = 0;
     cinema.haloPulses.length = 0;
 
-    // Fixed director direction: ALWAYS open in serene Dark Violet Night (temp only, never mutates saved prefs!)
-    if (cinema.toggleDayNight) {
+    // Enter spotless stage backdrop (optional) & settle smoothly into serene Dark Violet Night
+    if (isStage) {
       window.dispatchEvent(new CustomEvent('agy-star-skin-command', {
-        detail: { action: 'cinema-tone', tone: 'dark', durationMs: 520 }
+        detail: { action: 'composer-stage', active: true }
       }));
     }
+    if (cinema.toggleDayNight) {
+      window.dispatchEvent(new CustomEvent('agy-star-skin-command', {
+        detail: { action: 'cinema-tone', tone: 'dark', durationMs: 360 }
+      }));
+    }
+    emitComposerState();
 
     bf.mode = 'perch';
     bf.t = 0;
@@ -1540,7 +1611,7 @@
       core: pal.core,
       mid: pal.mid
     });
-    if (cinema.clouds.length > 64) cinema.clouds.shift();
+    if (cinema.clouds.length > 88) cinema.clouds.shift();
   }
 
   function spawnCinemaPetal(x, y, isMountain) {
@@ -1577,29 +1648,29 @@
       rim: pal.rim,
       isStarShard: !isMountain && Math.random() < 0.25
     });
-    if (cinema.petals.length > 52) cinema.petals.shift();
+    if (cinema.petals.length > 84) cinema.petals.shift();
   }
 
   function evalCinemaFlight(u, isMountain) {
     const w = Math.max(320, stageW);
     const x0 = isMountain ? 92 : 58;
-    const xRight = w - (isMountain ? 44 : 52);
+    const xRight = w - (isMountain ? 42 : 50);
     const xLeftSweep = isMountain ? 34 : 28;
     if (u <= 0.56) {
-      // Sweeping cinematic diagonal ascent across clouds toward dawn moon
+      // Sweeping break-frame diagonal ascent high across silk clouds toward dawn moon
       const p = easeInOutCubic(u / 0.56);
       const x = x0 + (xRight - x0) * p;
       const arch = Math.sin(p * Math.PI);
-      const wave = Math.sin(p * Math.PI * 2) * 4.5;
-      const y = (isMountain ? 15 : 12) - arch * (isMountain ? 52 : 46) + wave;
-      const depthScale = 1 + Math.sin(p * Math.PI) * (isMountain ? 0.24 : 0.20);
+      const wave = Math.sin(p * Math.PI * 2) * 5.2;
+      const y = (isMountain ? 15 : 12) - arch * (isMountain ? 78 : 68) + wave;
+      const depthScale = 1 + Math.sin(p * Math.PI) * (isMountain ? 0.48 : 0.40);
       return { x, y, dir: 1, scale: depthScale };
     }
     // Unhurried high-arc return softly alighting back on the pine peak
     const p = easeInOutCubic((u - 0.56) / 0.44);
     const x = xRight + (x0 - xRight) * p - Math.sin(p * Math.PI) * Math.min(24, Math.max(0, x0 - xLeftSweep));
-    const y = (isMountain ? 16.5 : 12) - Math.sin(p * Math.PI) * (isMountain ? 26 : 24);
-    const depthScale = 1 + Math.sin(p * Math.PI) * 0.08;
+    const y = (isMountain ? 16.5 : 12) - Math.sin(p * Math.PI) * (isMountain ? 36 : 30);
+    const depthScale = 1 + Math.sin(p * Math.PI) * (isMountain ? 0.18 : 0.14);
     return { x, y, dir: -1, scale: depthScale };
   }
 
@@ -1621,195 +1692,174 @@
     const w = Math.max(320, stageW);
     const actor = isMountain ? craneEl : butterflyEl;
 
-    // Act 1 (0.00 - 0.58s): Calm mist fade-out (ZERO stretching/compression!) while settling into dark night
-    if (t < 0.58) {
-      const p = easeInOutCubic(t / 0.58);
-      const op = 1 - p;
-      const driftY = p * 3.5;
-      if (railEl) railEl.style.setProperty('opacity', op.toFixed(3), 'important');
-      if (leftAnchorEl) {
-        leftAnchorEl.style.setProperty('opacity', op.toFixed(3), 'important');
-        leftAnchorEl.style.setProperty('transform', `translate3d(0, ${driftY.toFixed(1)}px, 0)`, 'important');
+    // Act 1 (0.00 - 1.42s): Instant Zero-Lag Handscroll Ink-Mist Unveil (eliminates dead fade-out pause!)
+    const pScroll = easeInOutCubic(t / 1.32);
+    if (railEl) {
+      railEl.style.setProperty('opacity', clamp01(t / 0.18).toFixed(3), 'important');
+      applyScrollClip(railEl, pScroll);
+    }
+
+    const pLeft = easeOutQuart((t - 0.04) / 0.78);
+    if (leftAnchorEl) {
+      const ty = (1 - pLeft) * 4.5;
+      leftAnchorEl.style.setProperty('opacity', clamp01(pLeft * 1.45).toFixed(3), 'important');
+      leftAnchorEl.style.setProperty('transform', `translate3d(0, ${ty.toFixed(2)}px, 0)`, 'important');
+      applyScrollClip(leftAnchorEl, pLeft);
+    }
+
+    const pMid = easeOutQuart((t - 0.42) / 0.68);
+    if (midAnchorEl) {
+      const ty = (1 - pMid) * 4.0;
+      midAnchorEl.style.setProperty('opacity', (stageW < 440 ? 0 : clamp01(pMid * 1.4)).toFixed(3), 'important');
+      midAnchorEl.style.setProperty('transform', `translateX(-50%) translate3d(0, ${ty.toFixed(2)}px, 0)`, 'important');
+      applyScrollClip(midAnchorEl, pMid);
+    }
+
+    const pRight = easeOutQuart((t - 0.74) / 0.68);
+    if (rightAnchorEl) {
+      const ty = (1 - pRight) * 4.5;
+      rightAnchorEl.style.setProperty('opacity', clamp01(pRight * 1.4).toFixed(3), 'important');
+      rightAnchorEl.style.setProperty('transform', `translate3d(0, ${ty.toFixed(2)}px, 0)`, 'important');
+      applyScrollClip(rightAnchorEl, pRight);
+    }
+
+    // Poetic brush-awaken cues: left peak -> mid skiff -> right moon halo
+    if (!cinema.act1LeftCue && t >= 0.34) {
+      cinema.act1LeftCue = true;
+      const lx = isMountain ? 84 : 62;
+      cinema.waterRings.push({ x: lx, r: 4, maxR: 48, life: 0, maxLife: 1.05, subtle: true });
+      cinema.haloPulses.push({ x: lx, y: RAIL_Y - 16, r0: 6, r1: 38, life: 0, maxLife: 0.95, kind: 'mist' });
+    }
+    if (!cinema.act1MidCue && t >= 0.72) {
+      cinema.act1MidCue = true;
+      const mx = isMountain ? Math.min(w - 90, w * 0.5 + 88) : Math.max(90, w * 0.5 - 42);
+      cinema.waterRings.push({ x: mx, r: 3, maxR: 38, life: 0, maxLife: 1.05, subtle: true });
+      cinema.haloPulses.push({ x: mx, y: RAIL_Y - 10, r0: 4, r1: 28, life: 0, maxLife: 0.85, kind: isMountain ? 'mist' : 'star' });
+    }
+    if (!cinema.act1RightCue && t >= 1.08) {
+      cinema.act1RightCue = true;
+      const rx = w - (isMountain ? 58 : 56);
+      const ry = RAIL_Y - (isMountain ? 34 : 32);
+      cinema.haloPulses.push({ x: rx, y: ry, r0: 8, r1: 52, life: 0, maxLife: 1.10, kind: 'ring' });
+      cinema.waterRings.push({ x: rx, r: 3, maxR: 40, life: 0, maxLife: 1.00, subtle: true });
+    }
+
+    // Soft mist & gold ink motes drifting off the calligraphic unveil brush
+    if (t >= 0.04 && t <= 1.38) {
+      const frontX = 14 + (w - 28) * pScroll;
+      const brushY = RAIL_Y - 16 - Math.sin(pScroll * Math.PI * 1.35) * 20;
+      cinema.unveilMoteAcc += dt;
+      while (cinema.unveilMoteAcc >= 0.042) {
+        cinema.unveilMoteAcc -= 0.042;
+        trails.push({
+          x: frontX + (Math.random() - 0.5) * 14,
+          y: brushY + (Math.random() - 0.5) * 22,
+          vx: 6 + Math.random() * 16,
+          vy: -(8 + Math.random() * 16),
+          r: 0.9 + Math.random() * 1.25,
+          life: 0,
+          maxLife: 0.85 + Math.random() * 0.48,
+          gold: Math.random() < 0.75,
+          star: Math.random() < 0.36
+        });
       }
-      if (midAnchorEl) {
-        midAnchorEl.style.setProperty('opacity', (stageW < 440 ? 0 : op).toFixed(3), 'important');
-        midAnchorEl.style.setProperty('transform', `translateX(-50%) translate3d(0, ${(driftY * 0.8).toFixed(1)}px, 0)`, 'important');
+    }
+
+    // Living actor gracefully emerges at 1.00-1.38s, then leads the Act 2 break-frame cloud sweep (1.42-4.24s)
+    if (actor) {
+      const actOp = clamp01((t - 1.00) / 0.38);
+      actor.style.setProperty('opacity', actOp.toFixed(3), 'important');
+    }
+    if (t >= 1.42 && t <= 4.24) {
+      const u = clamp01((t - 1.42) / 2.82);
+      const prevX = bf.x;
+      const prevY = bf.y;
+      const pt = evalCinemaFlight(u, isMountain);
+      bf.x = pt.x;
+      bf.y = pt.y;
+      bf.facing = pt.dir;
+      const sc = pt.scale || 1;
+      const dx = bf.x - prevX;
+      const dy = bf.y - prevY;
+      const rawPitch = (dy / Math.max(0.6, Math.abs(dx))) * 15;
+      bf.angle = isMountain
+        ? Math.max(-22, Math.min(22, bf.facing > 0 ? rawPitch : -rawPitch))
+        : Math.max(-26, Math.min(26, rawPitch + (dx < 0 ? -8 : 8)));
+
+      if (isMountain && craneEl) {
+        bf.flapPhase += dt * 11.4;
+        const flapDeg = Math.sin(bf.flapPhase) * 40;
+        const wingBack = craneEl.querySelector('.agy-sc-crane-wing-back');
+        const wingFront = craneEl.querySelector('.agy-sc-crane-wing-front');
+        craneEl.style.transform = `translate3d(${(bf.x - 20).toFixed(1)}px, ${(bf.y - 13).toFixed(1)}px, 0) scale(${(bf.facing * sc).toFixed(3)}, ${sc.toFixed(3)}) rotate(${bf.angle.toFixed(1)}deg)`;
+        if (wingFront) wingFront.style.transform = `rotate(${flapDeg.toFixed(1)}deg)`;
+        if (wingBack) wingBack.style.transform = `rotate(${(flapDeg * 0.72 - 6).toFixed(1)}deg)`;
+      } else if (!isMountain && butterflyEl) {
+        bf.flapPhase += dt * 21;
+        const wingScaleX = 0.22 + 0.78 * (0.5 + 0.5 * Math.sin(bf.flapPhase));
+        const wingL = butterflyEl.querySelector('.agy-sc-wing-l');
+        const wingR = butterflyEl.querySelector('.agy-sc-wing-r');
+        butterflyEl.style.transform = `translate3d(${(bf.x - 14).toFixed(1)}px, ${(bf.y - 11.5).toFixed(1)}px, 0) scale(${sc.toFixed(3)}) rotate(${bf.angle.toFixed(1)}deg)`;
+        if (wingL) wingL.style.transform = `scaleX(${wingScaleX.toFixed(3)})`;
+        if (wingR) wingR.style.transform = `scaleX(${wingScaleX.toFixed(3)})`;
       }
-      if (rightAnchorEl) {
-        rightAnchorEl.style.setProperty('opacity', op.toFixed(3), 'important');
-        rightAnchorEl.style.setProperty('transform', `translate3d(0, ${driftY.toFixed(1)}px, 0)`, 'important');
+
+      // Richer luminous feather stardust trail
+      if (Math.random() < 0.90) {
+        trails.push({
+          x: bf.x - bf.facing * 12 + (Math.random() - 0.5) * 9,
+          y: bf.y + (CANVAS_TOP - 1) + (Math.random() - 0.5) * 8,
+          vx: -bf.facing * (8 + Math.random() * 14),
+          vy: 2 + Math.random() * 9,
+          r: 1.05 + Math.random() * 1.45,
+          life: 0,
+          maxLife: 1.05 + Math.random() * 0.70,
+          gold: Math.random() < 0.65,
+          star: Math.random() < 0.36
+        });
       }
-      if (actor) actor.style.setProperty('opacity', op.toFixed(3), 'important');
+
+      // Sample true wing-wake points on the outbound cloud-parting sweep (u <= 0.60)
+      if (u <= 0.60) {
+        const tailX = bf.x - 20;
+        const tailY = bf.y + CANVAS_TOP + 2;
+        const isDawnPhase = t >= 2.08;
+
+        cinema.wakeAcc += dt;
+        if (cinema.wakeAcc >= 0.020 || cinema.wake.length === 0) {
+          cinema.wakeAcc = 0;
+          cinema.wake.push({ x: tailX, y: tailY, born: t });
+        }
+
+        // Fuller gossamer mist puffs trailing organically off the crane's wings
+        cinema.cloudAcc += dt;
+        while (cinema.cloudAcc >= 0.036) {
+          cinema.cloudAcc -= 0.036;
+          const cx = tailX - 6 - Math.random() * 52;
+          const cy = tailY + (Math.random() - 0.5) * 34;
+          spawnCinemaCloudPuff(cx, cy, isMountain, isDawnPhase);
+        }
+
+        // Richer 3D tumbling petals drifting off the crane's slipstream
+        cinema.petalAcc += dt;
+        const pInterval = isMountain ? 0.036 : 0.040;
+        while (cinema.petalAcc >= pInterval) {
+          cinema.petalAcc -= pInterval;
+          const px = tailX - 4 - Math.random() * 54;
+          const py = tailY + (Math.random() - 0.5) * 36;
+          spawnCinemaPetal(px, py, isMountain);
+        }
+      }
     } else {
-      // Act 2 (0.58 - 2.15s): Handscroll Ink-Mist Unveil (1:1 rigid geometry via left-to-right clip-path, ZERO distortion!)
-      const pScroll = easeInOutCubic((t - 0.58) / 1.38);
-      if (railEl) {
-        railEl.style.setProperty('opacity', clamp01((t - 0.58) / 0.25).toFixed(3), 'important');
-        applyScrollClip(railEl, pScroll);
-      }
-
-      const pLeft = easeOutQuart((t - 0.62) / 0.82);
-      if (leftAnchorEl) {
-        const ty = (1 - pLeft) * 5.0;
-        leftAnchorEl.style.setProperty('opacity', clamp01(pLeft * 1.4).toFixed(3), 'important');
-        leftAnchorEl.style.setProperty('transform', `translate3d(0, ${ty.toFixed(2)}px, 0)`, 'important');
-        applyScrollClip(leftAnchorEl, pLeft);
-      }
-
-      const pMid = easeOutQuart((t - 1.02) / 0.72);
-      if (midAnchorEl) {
-        const ty = (1 - pMid) * 4.5;
-        midAnchorEl.style.setProperty('opacity', (stageW < 440 ? 0 : clamp01(pMid * 1.35)).toFixed(3), 'important');
-        midAnchorEl.style.setProperty('transform', `translateX(-50%) translate3d(0, ${ty.toFixed(2)}px, 0)`, 'important');
-        applyScrollClip(midAnchorEl, pMid);
-      }
-
-      const pRight = easeOutQuart((t - 1.34) / 0.72);
-      if (rightAnchorEl) {
-        const ty = (1 - pRight) * 5.0;
-        rightAnchorEl.style.setProperty('opacity', clamp01(pRight * 1.35).toFixed(3), 'important');
-        rightAnchorEl.style.setProperty('transform', `translate3d(0, ${ty.toFixed(2)}px, 0)`, 'important');
-        applyScrollClip(rightAnchorEl, pRight);
-      }
-
-      // Act 1 poetic brush-awaken cues: left peak/crystal glow -> mid skiff/star pulse -> right moon/astrolabe halo
-      if (!cinema.act1LeftCue && t >= 0.88) {
-        cinema.act1LeftCue = true;
-        const lx = isMountain ? 84 : 62;
-        cinema.waterRings.push({ x: lx, r: 4, maxR: 44, life: 0, maxLife: 1.05, subtle: true });
-        cinema.haloPulses.push({ x: lx, y: RAIL_Y - 16, r0: 6, r1: 34, life: 0, maxLife: 0.95, kind: 'mist' });
-      }
-      if (!cinema.act1MidCue && t >= 1.28) {
-        cinema.act1MidCue = true;
-        const mx = isMountain ? Math.min(w - 90, w * 0.5 + 88) : Math.max(90, w * 0.5 - 42);
-        cinema.waterRings.push({ x: mx, r: 3, maxR: 34, life: 0, maxLife: 1.05, subtle: true });
-        cinema.haloPulses.push({ x: mx, y: RAIL_Y - 10, r0: 4, r1: 24, life: 0, maxLife: 0.82, kind: isMountain ? 'mist' : 'star' });
-      }
-      if (!cinema.act1RightCue && t >= 1.66) {
-        cinema.act1RightCue = true;
-        const rx = w - (isMountain ? 58 : 56);
-        const ry = RAIL_Y - (isMountain ? 34 : 32);
-        cinema.haloPulses.push({ x: rx, y: ry, r0: 8, r1: 46, life: 0, maxLife: 1.10, kind: 'ring' });
-        cinema.waterRings.push({ x: rx, r: 3, maxR: 36, life: 0, maxLife: 1.00, subtle: true });
-      }
-
-      // Soft mist & gold ink motes drifting off the calligraphic unveil brush during Act 2
-      if (t >= 0.58 && t <= 2.00) {
-        const frontX = 14 + (w - 28) * pScroll;
-        const brushY = RAIL_Y - 16 - Math.sin(pScroll * Math.PI * 1.35) * 18;
-        cinema.unveilMoteAcc += dt;
-        while (cinema.unveilMoteAcc >= 0.055) {
-          cinema.unveilMoteAcc -= 0.055;
-          trails.push({
-            x: frontX + (Math.random() - 0.5) * 12,
-            y: brushY + (Math.random() - 0.5) * 20,
-            vx: 5 + Math.random() * 14,
-            vy: -(7 + Math.random() * 14),
-            r: 0.8 + Math.random() * 1.15,
-            life: 0,
-            maxLife: 0.82 + Math.random() * 0.45,
-            gold: Math.random() < 0.72,
-            star: Math.random() < 0.34
-          });
-        }
-      }
-
-      // Living actor gracefully emerges at 1.62-2.06s, then leads the Act 3 cloud sweep (2.10-4.88s)
-      if (actor) {
-        const actOp = clamp01((t - 1.62) / 0.42);
-        actor.style.setProperty('opacity', actOp.toFixed(3), 'important');
-      }
-      if (t >= 2.10 && t <= 4.88) {
-        const u = clamp01((t - 2.10) / 2.78);
-        const prevX = bf.x;
-        const prevY = bf.y;
-        const pt = evalCinemaFlight(u, isMountain);
-        bf.x = pt.x;
-        bf.y = pt.y;
-        bf.facing = pt.dir;
-        const sc = pt.scale || 1;
-        const dx = bf.x - prevX;
-        const dy = bf.y - prevY;
-        const rawPitch = (dy / Math.max(0.6, Math.abs(dx))) * 15;
-        bf.angle = isMountain
-          ? Math.max(-20, Math.min(20, bf.facing > 0 ? rawPitch : -rawPitch))
-          : Math.max(-26, Math.min(26, rawPitch + (dx < 0 ? -8 : 8)));
-
-        if (isMountain && craneEl) {
-          bf.flapPhase += dt * 11.2;
-          const flapDeg = Math.sin(bf.flapPhase) * 38;
-          const wingBack = craneEl.querySelector('.agy-sc-crane-wing-back');
-          const wingFront = craneEl.querySelector('.agy-sc-crane-wing-front');
-          craneEl.style.transform = `translate3d(${(bf.x - 20).toFixed(1)}px, ${(bf.y - 13).toFixed(1)}px, 0) scale(${(bf.facing * sc).toFixed(3)}, ${sc.toFixed(3)}) rotate(${bf.angle.toFixed(1)}deg)`;
-          if (wingFront) wingFront.style.transform = `rotate(${flapDeg.toFixed(1)}deg)`;
-          if (wingBack) wingBack.style.transform = `rotate(${(flapDeg * 0.72 - 6).toFixed(1)}deg)`;
-        } else if (!isMountain && butterflyEl) {
-          bf.flapPhase += dt * 21;
-          const wingScaleX = 0.22 + 0.78 * (0.5 + 0.5 * Math.sin(bf.flapPhase));
-          const wingL = butterflyEl.querySelector('.agy-sc-wing-l');
-          const wingR = butterflyEl.querySelector('.agy-sc-wing-r');
-          butterflyEl.style.transform = `translate3d(${(bf.x - 14).toFixed(1)}px, ${(bf.y - 11.5).toFixed(1)}px, 0) scale(${sc.toFixed(3)}) rotate(${bf.angle.toFixed(1)}deg)`;
-          if (wingL) wingL.style.transform = `scaleX(${wingScaleX.toFixed(3)})`;
-          if (wingR) wingR.style.transform = `scaleX(${wingScaleX.toFixed(3)})`;
-        }
-
-        // Luminous feather stardust trail
-        if (Math.random() < 0.80) {
-          trails.push({
-            x: bf.x - bf.facing * 10 + (Math.random() - 0.5) * 7,
-            y: bf.y + (CANVAS_TOP - 1) + (Math.random() - 0.5) * 6,
-            vx: -bf.facing * (7 + Math.random() * 12),
-            vy: 2 + Math.random() * 8,
-            r: 0.95 + Math.random() * 1.35,
-            life: 0,
-            maxLife: 1.0 + Math.random() * 0.65,
-            gold: Math.random() < 0.62,
-            star: Math.random() < 0.30
-          });
-        }
-
-        // Sample true wing-wake points on the outbound cloud-parting sweep (u <= 0.58)
-        if (u <= 0.58) {
-          const tailX = bf.x - 18;
-          const tailY = bf.y + CANVAS_TOP + 2;
-          const isDawnPhase = t >= 2.82;
-
-          cinema.wakeAcc += dt;
-          if (cinema.wakeAcc >= 0.022 || cinema.wake.length === 0) {
-            cinema.wakeAcc = 0;
-            cinema.wake.push({ x: tailX, y: tailY, born: t });
-          }
-
-          // Soft atmospheric mist puffs trailing organically off the crane's wings
-          cinema.cloudAcc += dt;
-          while (cinema.cloudAcc >= 0.052) {
-            cinema.cloudAcc -= 0.052;
-            const cx = tailX - 6 - Math.random() * 44;
-            const cy = tailY + (Math.random() - 0.5) * 28;
-            spawnCinemaCloudPuff(cx, cy, isMountain, isDawnPhase);
-          }
-
-          // Translucent petals drifting off the crane's slipstream
-          cinema.petalAcc += dt;
-          const pInterval = isMountain ? 0.056 : 0.060;
-          while (cinema.petalAcc >= pInterval) {
-            cinema.petalAcc -= pInterval;
-            const px = tailX - 4 - Math.random() * 48;
-            const py = tailY + (Math.random() - 0.5) * 32;
-            spawnCinemaPetal(px, py, isMountain);
-          }
-        }
-      } else {
-        // Calm perch pose before takeoff and after alighting
-        if (isMountain && craneEl) {
-          const px = 92;
-          const py = 16.5 + Math.sin(t * 2.2) * 1.0;
-          craneEl.style.transform = `translate3d(${(px - 20).toFixed(1)}px, ${(py - 13).toFixed(1)}px, 0) scaleX(1) rotate(-5deg)`;
-        } else if (!isMountain && butterflyEl) {
-          const px = 58;
-          const py = 12 + Math.sin(t * 2.6) * 0.9;
-          butterflyEl.style.transform = `translate3d(${(px - 14).toFixed(1)}px, ${(py - 11.5).toFixed(1)}px, 0) rotate(-10deg)`;
-        }
+      // Calm perch pose before takeoff and after alighting
+      if (isMountain && craneEl) {
+        const px = 92;
+        const py = 16.5 + Math.sin(t * 2.2) * 1.0;
+        craneEl.style.transform = `translate3d(${(px - 20).toFixed(1)}px, ${(py - 13).toFixed(1)}px, 0) scaleX(1) rotate(-5deg)`;
+      } else if (!isMountain && butterflyEl) {
+        const px = 58;
+        const py = 12 + Math.sin(t * 2.6) * 0.9;
+        butterflyEl.style.transform = `translate3d(${(px - 14).toFixed(1)}px, ${(py - 11.5).toFixed(1)}px, 0) rotate(-10deg)`;
       }
     }
 
@@ -1817,32 +1867,38 @@
     for (let i = cinema.wake.length - 1; i >= 0; i -= 1) {
       const wn = cinema.wake[i];
       const age = t - wn.born;
-      if (age > 1.55) {
+      if (age > 1.65) {
         cinema.wake.splice(i, 1);
         continue;
       }
-      wn.x += 12 * dt;
-      wn.y += Math.sin(age * 3.0 + wn.born * 4.0) * 4.5 * dt;
+      wn.x += 13 * dt;
+      wn.y += Math.sin(age * 3.0 + wn.born * 4.0) * 5.0 * dt;
     }
 
-    // Water ripples around the mid skiff as crane sweeps overhead (2.62s)
-    if (!cinema.rippleSpawned && t >= 2.62) {
+    // Water ripples around the mid skiff as crane sweeps overhead (1.92s)
+    if (!cinema.rippleSpawned && t >= 1.92) {
       cinema.rippleSpawned = true;
       const rx = isMountain ? (w * 0.5 + 88) : (w * 0.5 - 42);
-      cinema.waterRings.push({ x: Math.min(w - 64, Math.max(64, rx)), r: 4, maxR: 54, life: 0, maxLife: 1.45 });
-      cinema.waterRings.push({ x: Math.min(w - 64, Math.max(64, rx)), r: 2, maxR: 36, life: -0.24, maxLife: 1.25 });
+      cinema.waterRings.push({ x: Math.min(w - 64, Math.max(64, rx)), r: 4, maxR: 60, life: 0, maxLife: 1.50 });
+      cinema.waterRings.push({ x: Math.min(w - 64, Math.max(64, rx)), r: 2, maxR: 40, life: -0.22, maxLife: 1.30 });
     }
 
-    // Fixed director climax (2.82s): Cloud sweep breaks open into Light Violet Dawn (temp cross-fade!)
-    if (cinema.toggleDayNight && !cinema.switchedToLight && t >= 2.82) {
+    // Silk dawn transition synced right to the crane's mid-sky cloud parting (2.08s, 1050ms cross-fade!)
+    if (cinema.toggleDayNight && !cinema.switchedToLight && t >= 2.08) {
       cinema.switchedToLight = true;
       window.dispatchEvent(new CustomEvent('agy-star-skin-command', {
-        detail: { action: 'cinema-tone', tone: 'light', durationMs: 880 }
+        detail: { action: 'cinema-tone', tone: 'light', durationMs: 1050 }
       }));
     }
 
-    // Act 5 gentle epilogue (6.42s): Seamlessly cross-fade back to user's original pre-cinema wallpaper!
-    if (cinema.toggleDayNight && !cinema.restoredWallpaper && t >= 6.42) {
+    // Organic ascending ink-swallow / star-arrow messenger as the crane alights (3.88s)
+    if (!cinema.messengerCueSpawned && t >= 3.88) {
+      cinema.messengerCueSpawned = true;
+      spawnSendMessenger();
+    }
+
+    // Non-stage mode auto-restores wallpaper smoothly at 5.35s; Stage Mode stays in clean dawn for recording until Esc!
+    if (!cinema.keepStageAfter && cinema.toggleDayNight && !cinema.restoredWallpaper && t >= 5.35) {
       cinema.restoredWallpaper = true;
       window.dispatchEvent(new CustomEvent('agy-star-skin-command', {
         detail: { action: 'cinema-restore', durationMs: 760 }
@@ -1953,55 +2009,55 @@
     const railY = RAIL_Y;
     const isMountain = cinema.preset === 'mountain';
 
-    // 1. Act 1 -> Act 2: Poetic "Ink-Gold Brush Unveil" (left spark seed -> curved calligraphic silk brush -> awakening halos!)
-    if (t >= 0.24 && t <= 0.64) {
-      const su = clamp01((t - 0.24) / 0.40);
+    // 1. Act 1: Instant Poetic "Ink-Gold Brush Unveil" (0.00 - 1.38s, zero dead fade-out!)
+    if (t >= 0.0 && t <= 0.24) {
+      const su = clamp01(t / 0.24);
       const sp = Math.sin(su * Math.PI);
       const sx = 18;
       const sy = railY - 4;
-      const sg = c.createRadialGradient(sx, sy, 1, sx, sy, 26);
-      sg.addColorStop(0, `rgba(255, 248, 224, ${(0.82 * sp).toFixed(3)})`);
-      sg.addColorStop(0.5, `rgba(218, 192, 255, ${(0.38 * sp).toFixed(3)})`);
+      const sg = c.createRadialGradient(sx, sy, 1, sx, sy, 28);
+      sg.addColorStop(0, `rgba(255, 248, 224, ${(0.88 * sp).toFixed(3)})`);
+      sg.addColorStop(0.5, `rgba(218, 192, 255, ${(0.42 * sp).toFixed(3)})`);
       sg.addColorStop(1, 'rgba(196, 174, 255, 0)');
       c.save();
       c.fillStyle = sg;
       c.beginPath();
-      c.arc(sx, sy, 26, 0, Math.PI * 2);
+      c.arc(sx, sy, 28, 0, Math.PI * 2);
       c.fill();
-      drawFourPointStar(c, sx, sy, 2.8 * sp, `rgba(255, 246, 214, ${sp.toFixed(3)})`);
-      c.strokeStyle = `rgba(252, 236, 192, ${(0.45 * (1 - su)).toFixed(3)})`;
-      c.lineWidth = 1.0;
+      drawFourPointStar(c, sx, sy, 3.0 * sp, `rgba(255, 246, 214, ${sp.toFixed(3)})`);
+      c.strokeStyle = `rgba(252, 236, 192, ${(0.50 * (1 - su)).toFixed(3)})`;
+      c.lineWidth = 1.05;
       c.beginPath();
-      c.ellipse(sx, railY, 6 + su * 24, (6 + su * 24) * 0.24, 0, 0, Math.PI * 2);
+      c.ellipse(sx, railY, 6 + su * 26, (6 + su * 26) * 0.24, 0, 0, Math.PI * 2);
       c.stroke();
       c.restore();
     }
 
-    if (t >= 0.58 && t <= 2.04) {
-      const u = clamp01((t - 0.58) / 1.46);
+    if (t >= 0.04 && t <= 1.40) {
+      const u = clamp01((t - 0.04) / 1.36);
       const env = u < 0.12 ? (u / 0.12) : (u > 0.78 ? (1 - (u - 0.78) / 0.22) : 1);
       const headEase = easeInOutCubic(u);
       const fx = 14 + (w - 28) * headEase;
-      const fy = railY - 16 - Math.sin(headEase * Math.PI * 1.35) * 18;
-      const trailLen = Math.min(200, w * 0.34);
+      const fy = railY - 16 - Math.sin(headEase * Math.PI * 1.35) * 20;
+      const trailLen = Math.min(220, w * 0.36);
       const tailX = Math.max(12, fx - trailLen);
 
       c.save();
       // Graceful curved ink-gold brush filament painting the scroll open
       const brushG = c.createLinearGradient(tailX, railY - 18, fx, fy);
       brushG.addColorStop(0, 'rgba(216,192,255,0)');
-      brushG.addColorStop(0.52, `rgba(218, 194, 255, ${(0.34 * env).toFixed(3)})`);
-      brushG.addColorStop(0.88, `rgba(255, 242, 202, ${(0.76 * env).toFixed(3)})`);
-      brushG.addColorStop(1, `rgba(255, 252, 238, ${(0.90 * env).toFixed(3)})`);
+      brushG.addColorStop(0.52, `rgba(218, 194, 255, ${(0.38 * env).toFixed(3)})`);
+      brushG.addColorStop(0.88, `rgba(255, 242, 202, ${(0.82 * env).toFixed(3)})`);
+      brushG.addColorStop(1, `rgba(255, 252, 238, ${(0.95 * env).toFixed(3)})`);
       c.strokeStyle = brushG;
-      c.lineWidth = 2.0;
+      c.lineWidth = 2.25;
       c.lineCap = 'round';
       c.beginPath();
       const bSteps = 18;
       for (let s = 0; s <= bSteps; s += 1) {
         const bx = tailX + (fx - tailX) * (s / bSteps);
         const bp = clamp01((bx - 14) / Math.max(1, w - 28));
-        const by = railY - 16 - Math.sin(bp * Math.PI * 1.35) * 18;
+        const by = railY - 16 - Math.sin(bp * Math.PI * 1.35) * 20;
         if (s === 0) c.moveTo(bx, by);
         else c.lineTo(bx, by);
       }
@@ -2100,40 +2156,40 @@
       if (overallFade > 0.01) {
         const ribbons = [
           {
-            yOff: 1.5,
-            amp: 5.2,
+            yOff: 2.0,
+            amp: 6.2,
             phase: 0.2,
-            maxHalfW: 6.2,
-            spineW: 1.15,
+            maxHalfW: 8.4,
+            spineW: 1.35,
             colTail: isDark ? 'rgba(196,162,255,' : 'rgba(148,112,232,',
             colMid: isDark ? 'rgba(232,202,255,' : 'rgba(182,142,240,',
             colHead: isDark ? 'rgba(255,238,186,' : 'rgba(234,180,88,',
-            glow: isDark ? 'rgba(218,190,255,0.26)' : 'rgba(176,138,240,0.20)',
-            alpha: 0.24
+            glow: isDark ? 'rgba(218,190,255,0.34)' : 'rgba(176,138,240,0.26)',
+            alpha: 0.32
           },
           {
-            yOff: 10.5,
-            amp: 4.4,
+            yOff: 12.5,
+            amp: 5.2,
             phase: 1.9,
-            maxHalfW: 4.3,
-            spineW: 0.85,
+            maxHalfW: 5.8,
+            spineW: 0.98,
             colTail: isDark ? 'rgba(255,198,232,' : 'rgba(218,138,194,',
             colMid: isDark ? 'rgba(244,214,255,' : 'rgba(188,144,238,',
             colHead: isDark ? 'rgba(255,244,208,' : 'rgba(228,176,88,',
-            glow: isDark ? 'rgba(255,204,234,0.22)' : 'rgba(214,142,194,0.18)',
-            alpha: 0.19
+            glow: isDark ? 'rgba(255,204,234,0.28)' : 'rgba(214,142,194,0.24)',
+            alpha: 0.25
           },
           {
-            yOff: -8.5,
-            amp: 4.0,
+            yOff: -10.5,
+            amp: 4.8,
             phase: 3.4,
-            maxHalfW: 3.4,
-            spineW: 0.70,
+            maxHalfW: 4.6,
+            spineW: 0.82,
             colTail: isDark ? 'rgba(182,210,255,' : 'rgba(130,158,232,',
             colMid: isDark ? 'rgba(224,206,255,' : 'rgba(164,136,236,',
             colHead: isDark ? 'rgba(255,246,214,' : 'rgba(224,174,84,',
-            glow: isDark ? 'rgba(196,218,255,0.20)' : 'rgba(148,168,236,0.16)',
-            alpha: 0.16
+            glow: isDark ? 'rgba(196,218,255,0.26)' : 'rgba(148,168,236,0.22)',
+            alpha: 0.22
           }
         ];
 
@@ -2338,42 +2394,38 @@
       c.restore();
     }
 
-    // 7. Act 4: Poetic Ink Calligraphy & Cinnabar Seal Stamp (4.72s - 6.42s; crisp 0.76s hold)
-    if (t >= 4.72 && t <= 6.42) {
-      const u = clamp01((t - 4.72) / 1.70);
-      const alpha = u < 0.259 ? easeOutCubic(u / 0.259) : (u > 0.706 ? (1 - easeInOutCubic((u - 0.706) / 0.294)) : 1);
-      const riseY = (1 - easeOutCubic(Math.min(1, u / 0.28))) * 7;
+    // 7. Act 4: Fleeting Minimalist Ink Calligraphy & Cinnabar Seal (4.25s - 5.20s; brief 0.95s breath, zero clutter!)
+    if (t >= 4.25 && t <= 5.20) {
+      const u = clamp01((t - 4.25) / 0.95);
+      const alpha = u < 0.28 ? easeOutCubic(u / 0.28) : (u > 0.64 ? (1 - easeInOutCubic((u - 0.64) / 0.36)) : 1);
+      const riseY = (1 - easeOutCubic(Math.min(1, u / 0.30))) * 6;
       const cx = w * 0.5;
-      const cy = railY - 58 + riseY;
+      const cy = railY - 66 + riseY;
 
       c.save();
       c.globalAlpha = alpha;
       c.textAlign = 'center';
       c.textBaseline = 'middle';
 
-      // Airy silk-mist backdrop for crisp legibility over dawn/night wallpaper
-      const backG = c.createRadialGradient(cx, cy + 4, 8, cx, cy + 4, 126);
-      backG.addColorStop(0, isDark ? 'rgba(18, 12, 42, 0.50)' : 'rgba(250, 246, 255, 0.72)');
-      backG.addColorStop(0.65, isDark ? 'rgba(28, 18, 62, 0.20)' : 'rgba(246, 240, 255, 0.34)');
+      // Whisper-light mist halo behind title
+      const backG = c.createRadialGradient(cx, cy, 6, cx, cy, 108);
+      backG.addColorStop(0, isDark ? 'rgba(18, 12, 42, 0.42)' : 'rgba(250, 246, 255, 0.64)');
+      backG.addColorStop(0.65, isDark ? 'rgba(28, 18, 62, 0.14)' : 'rgba(246, 240, 255, 0.24)');
       backG.addColorStop(1, 'rgba(18, 12, 42, 0)');
       c.fillStyle = backG;
       c.beginPath();
-      c.ellipse(cx, cy + 4, 126, 31, 0, 0, Math.PI * 2);
+      c.ellipse(cx, cy, 108, 24, 0, 0, Math.PI * 2);
       c.fill();
 
       const mainTitle = isMountain ? '紫 雾 星 山' : '星 轨 月 台';
-      const subTitle = isMountain
-        ? (isDark ? '星 海 夜 月 · 松 云 渡 星 舟' : '星 海 晨 岚 · 松 云 渡 星 舟')
-        : (isDark ? '星 穹 夜 影 · 轨 韵 逐 流 光' : '星 穹 晨 辉 · 轨 影 逐 流 光');
 
-      c.shadowColor = isDark ? 'rgba(255, 236, 186, 0.48)' : 'rgba(116, 82, 198, 0.24)';
-      c.shadowBlur = 9;
+      c.shadowColor = isDark ? 'rgba(255, 236, 186, 0.44)' : 'rgba(116, 82, 198, 0.22)';
+      c.shadowBlur = 8;
       c.fillStyle = isDark ? '#fff7e4' : '#352262';
-      c.font = '600 18px "Songti SC", "STSong", "Noto Serif SC", "PingFang SC", Georgia, serif';
-      c.fillText(mainTitle, cx - (isMountain ? 8 : 0), cy);
+      c.font = '600 18.5px "Songti SC", "STSong", "Noto Serif SC", "PingFang SC", Georgia, serif';
+      c.fillText(mainTitle, cx - (isMountain ? 9 : 0), cy);
 
       if (isMountain) {
-        // Miniature Song-style cinnabar seal stamp ("星") beside calligraphy
         const sx = cx + 52;
         const sy = cy - 8;
         c.save();
@@ -2395,24 +2447,6 @@
         drawFourPointStar(c, cx - 58, cy, 2.9, isDark ? '#ffe8a8' : '#b27ce4');
         drawFourPointStar(c, cx + 58, cy, 2.9, isDark ? '#ffe8a8' : '#b27ce4');
       }
-
-      // Delicate poetic subtitle & flanking hairline rule
-      c.shadowBlur = 0;
-      c.fillStyle = isDark ? 'rgba(236, 224, 255, 0.86)' : 'rgba(82, 58, 144, 0.86)';
-      c.font = '500 10px "Songti SC", "STSong", "Noto Serif SC", "PingFang SC", serif';
-      c.fillText(subTitle, cx, cy + 18);
-
-      const lineHalf = 74;
-      const lineG = c.createLinearGradient(cx - lineHalf, cy + 9, cx + lineHalf, cy + 9);
-      lineG.addColorStop(0, 'rgba(255,240,200,0)');
-      lineG.addColorStop(0.5, isDark ? 'rgba(252, 232, 182, 0.52)' : 'rgba(134, 100, 214, 0.45)');
-      lineG.addColorStop(1, 'rgba(255,240,200,0)');
-      c.strokeStyle = lineG;
-      c.lineWidth = 0.75;
-      c.beginPath();
-      c.moveTo(cx - lineHalf, cy + 9.5);
-      c.lineTo(cx + lineHalf, cy + 9.5);
-      c.stroke();
 
       c.restore();
     }
@@ -3174,17 +3208,64 @@
     drawCinemaOverlay(ctx, dt);
   }
 
+  function isRecordingShowcase() {
+    return stageModeActive || cinema.active ||
+      document.documentElement.classList.contains('agy-star-showcase') ||
+      document.documentElement.hasAttribute('data-agy-composer-stage');
+  }
+
+  function shouldRunLoop() {
+    return !destroyed && !document.hidden && (!pausedByBlur || isRecordingShowcase()) && prefs.preset !== 'off';
+  }
+
+  function ensureTicking() {
+    if (!shouldRunLoop()) return;
+    if (!rafId) {
+      lastTs = 0;
+      lastRenderAt = 0;
+      rafId = requestAnimationFrame(tick);
+    }
+  }
+
+  function stopTicking() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    lastTs = 0;
+    lastRenderAt = 0;
+  }
+
   function tick(ts) {
-    if (destroyed) return;
-    rafId = requestAnimationFrame(tick);
-    if (document.hidden || prefs.preset === 'off') {
-      lastTs = ts;
+    rafId = 0;
+    if (!shouldRunLoop()) return;
+
+    const petAI = window.__agyStarPetLastAI;
+    const nextRunning = Boolean(petAI && petAI.active);
+    const showcaseOrStage = isRecordingShowcase();
+    const highMotion = showcaseOrStage || nextRunning || runningFade > 0.01 ||
+      typingEnergy > 0.01 || sendPulse > 0.01 || crestPulse > 0.01 ||
+      sweepProgress >= 0 || bf.mode === 'fly' || bf.idleFlapT >= 0 ||
+      ripples.length > 0 || messengers.length > 0 || trails.length > 0;
+    let minFrameMs = 0;
+    if (showcaseOrStage || perfMode === 'high') {
+      minFrameMs = 0; // Full native 120Hz in showcase/stage or Max tier
+    } else if (perfMode === 'eco') {
+      minFrameMs = highMotion ? 10 : 32; // Eco: 90Hz active / 30Hz calm idle
+    } else {
+      minFrameMs = highMotion ? 0 : 15; // Balanced (Recommended): 120Hz active / 60Hz calm idle
+    }
+
+    if (minFrameMs > 0 && lastRenderAt && (ts - lastRenderAt) < minFrameMs) {
+      rafId = requestAnimationFrame(tick);
       return;
     }
-    const dt = lastTs ? Math.min(0.05, Math.max(0.004, (ts - lastTs) / 1000)) : 0.016;
+    const dt = lastRenderAt ? Math.min(0.05, Math.max(0.004, (ts - lastRenderAt) / 1000)) : 0.016;
+    lastRenderAt = ts;
     lastTs = ts;
+    rafId = requestAnimationFrame(tick);
 
-    if (!syncGeometry()) return;
+    if (!syncGeometry(false)) return;
     applyThemeClass(false);
     syncWeatherState(false);
 
@@ -3192,8 +3273,7 @@
     crestPulse = Math.max(0, crestPulse - dt * 3.0);
     sendPulse = Math.max(0, sendPulse - dt * 1.35);
 
-    const petAI = window.__agyStarPetLastAI;
-    isRunning = Boolean(petAI && petAI.active);
+    isRunning = nextRunning;
     if (isRunning && !wasRunning) {
       cometProgress = -0.14;
       cometTrailAcc = 0;
@@ -3267,13 +3347,19 @@
   function onInput(e) {
     if (prefs.preset === 'off') return;
     if (e.target && e.target.closest && e.target.closest('.surface-composer')) {
+      pausedByBlur = false;
       spawnTypingBurst();
+      ensureTicking();
     }
   }
 
   function onFocusIn(e) {
     if (prefs.preset === 'off') return;
     if (e.target && e.target.closest && e.target.closest('.surface-composer')) {
+      pausedByBlur = false;
+      geomDirty = true;
+      dockDirty = true;
+      ensureTicking();
       const now = Date.now();
       if (now - lastFocusFlightAt > 26000) {
         lastFocusFlightAt = now;
@@ -3290,9 +3376,14 @@
     applyPresetClass();
     renderPresetScene();
     if (val !== 'off') {
-      syncGeometry();
+      geomDirty = true;
+      dockDirty = true;
+      syncGeometry(true);
       sweepProgress = 0;
       triggerAccentFlight();
+      ensureTicking();
+    } else {
+      stopTicking();
     }
   }
 
@@ -3313,7 +3404,9 @@
     if (e.isComposing || e.keyCode === 229) return;
     const comp = e.target?.closest?.('.surface-composer');
     if (comp && composerHasPayload(comp)) {
+      pausedByBlur = false;
       spawnSendMessenger();
+      ensureTicking();
     }
   }
 
@@ -3326,14 +3419,22 @@
     const label = `${btn.getAttribute('aria-label') || ''} ${btn.getAttribute('title') || ''}`.toLowerCase();
     if (/stop|cancel|abort|停止|取消|attach|upload|mic|voice|model|plus|add|mention/.test(label)) return;
     if (/send|submit|发送|提交/.test(label)) {
-      if (composerHasPayload(comp)) spawnSendMessenger();
+      if (composerHasPayload(comp)) {
+        pausedByBlur = false;
+        spawnSendMessenger();
+        ensureTicking();
+      }
       return;
     }
     // Primary circular submit button at the bottom-right corner of the composer
     const cr = comp.getBoundingClientRect();
     const br = btn.getBoundingClientRect();
     if (br.right >= cr.right - 36 && br.bottom >= cr.bottom - 36 && br.width >= 24 && br.width <= 48 && !btn.querySelector('svg rect')) {
-      if (composerHasPayload(comp)) spawnSendMessenger();
+      if (composerHasPayload(comp)) {
+        pausedByBlur = false;
+        spawnSendMessenger();
+        ensureTicking();
+      }
     }
   }
 
@@ -3345,30 +3446,104 @@
     const act = e?.detail?.action;
     if (act === 'set-preset') setPreset(e.detail.preset);
     else if (act === 'cinema') {
-      triggerCinemaShowcase({ toggleDayNight: e.detail?.toggleDayNight !== false });
+      pausedByBlur = false;
+      geomDirty = true;
+      dockDirty = true;
+      if (stageModeActive && e.detail?.toggle) {
+        exitStageMode(520);
+      } else {
+        triggerCinemaShowcase({
+          toggleDayNight: e.detail?.toggleDayNight !== false,
+          stageMode: e.detail?.stageMode !== false
+        });
+      }
+      ensureTicking();
+    } else if (act === 'stage-exit') {
+      exitStageMode(460);
+      geomDirty = true;
+      dockDirty = true;
+      ensureTicking();
     } else if (act === 'flight') {
       if (prefs.preset !== 'off') {
+        pausedByBlur = false;
         sweepProgress = 0;
         triggerAccentFlight();
+        ensureTicking();
       }
     } else if (act === 'send-fx') {
+      pausedByBlur = false;
       spawnSendMessenger();
+      ensureTicking();
     } else if (act === 'query') {
-      window.dispatchEvent(new CustomEvent('agy-star-composer-state', { detail: { preset: prefs.preset } }));
+      emitComposerState();
     }
+  }
+
+  function onPerfModeEvent(e) {
+    const m = e?.detail?.mode || window.__AGY_STAR_PERF_MODE__;
+    if (['high', 'balanced', 'eco'].includes(m)) {
+      perfMode = m;
+      lastRenderAt = 0;
+      ensureTicking();
+    }
+  }
+
+  function onBlur() {
+    if (isRecordingShowcase()) return;
+    clearTimeout(blurPauseTimer);
+    const delayMs = perfMode === 'high' ? 8000 : (perfMode === 'eco' ? 300 : 1500);
+    blurPauseTimer = setTimeout(() => {
+      if (!document.hasFocus() && !isRecordingShowcase()) {
+        pausedByBlur = true;
+        stopTicking();
+      }
+    }, delayMs);
+  }
+
+  function onFocus() {
+    clearTimeout(blurPauseTimer);
+    blurPauseTimer = 0;
+    pausedByBlur = false;
+    geomDirty = true;
+    dockDirty = true;
+    ensureTicking();
+  }
+
+  function onVisibility() {
+    if (document.hidden) {
+      stopTicking();
+    } else {
+      pausedByBlur = typeof document.hasFocus === 'function' ? !document.hasFocus() : false;
+      geomDirty = true;
+      dockDirty = true;
+      ensureTicking();
+    }
+  }
+
+  function onWindowResize() {
+    geomDirty = true;
+    dockDirty = true;
+    ensureTicking();
   }
 
   function destroy() {
     abortCinemaShowcase();
     destroyed = true;
-    cancelAnimationFrame(rafId);
+    clearTimeout(blurPauseTimer);
+    stopTicking();
     if (resizeObs) { try { resizeObs.disconnect(); } catch (_) {} }
+    if (domObs) { try { domObs.disconnect(); } catch (_) {} }
     document.removeEventListener('input', onInput, true);
     document.removeEventListener('focusin', onFocusIn, true);
     document.removeEventListener('keydown', onComposerKeyDown, true);
     document.removeEventListener('pointerdown', onComposerPointerDown, true);
+    document.removeEventListener('visibilitychange', onVisibility);
+    window.removeEventListener('blur', onBlur);
+    window.removeEventListener('focus', onFocus);
+    window.removeEventListener('resize', onWindowResize);
     window.removeEventListener('agy-star-composer-command', onCommand);
     window.removeEventListener('agy-star-quota-state', onQuotaStateEvent);
+    window.removeEventListener('agy-star-perf-mode', onPerfModeEvent);
     stageEl?.remove();
     styleEl?.remove();
     delete window[STATE_KEY];
@@ -3384,16 +3559,42 @@
     buildDOM();
     syncWeatherState(true);
     if (typeof ResizeObserver === 'function') {
-      resizeObs = new ResizeObserver(() => syncGeometry());
+      resizeObs = new ResizeObserver(() => {
+        geomDirty = true;
+        dockDirty = true;
+      });
+    }
+    if (typeof MutationObserver === 'function') {
+      domObs = new MutationObserver((mutations) => {
+        if (destroyed || prefs.preset === 'off') return;
+        for (const m of mutations) {
+          const t = m.target;
+          const el = t?.nodeType === 1 ? t : t?.parentElement;
+          if (!el) continue;
+          if (el.closest?.('[data-agy-star-ui], .surface-composer [contenteditable="true"], .surface-composer textarea, .surface-composer input')) continue;
+          // Skip pure streaming prose inside agent response bubbles so AI output never triggers elementsFromPoint hit-tests!
+          if (el.closest?.('[role="log"], [aria-label="Agent response"], [aria-label="智能体回复"], article')) continue;
+          geomDirty = true;
+          dockDirty = true;
+          break;
+        }
+      });
+      domObs.observe(document.querySelector('#root, #app') || document.body, { childList: true, subtree: true });
     }
     document.addEventListener('input', onInput, true);
     document.addEventListener('focusin', onFocusIn, true);
     document.addEventListener('keydown', onComposerKeyDown, true);
     document.addEventListener('pointerdown', onComposerPointerDown, true);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('blur', onBlur);
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('resize', onWindowResize);
     window.addEventListener('agy-star-composer-command', onCommand);
     window.addEventListener('agy-star-quota-state', onQuotaStateEvent);
+    window.addEventListener('agy-star-perf-mode', onPerfModeEvent);
     window.dispatchEvent(new CustomEvent('agy-star-composer-state', { detail: { preset: prefs.preset } }));
-    rafId = requestAnimationFrame(tick);
+    syncGeometry(true);
+    ensureTicking();
   }
 
   window[STATE_KEY] = {
@@ -3404,6 +3605,7 @@
     sendFx: spawnSendMessenger,
     getWeather: () => weatherMode,
     getPreset: () => prefs.preset,
+    getPerfMode: () => perfMode,
     destroy
   };
 

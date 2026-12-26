@@ -3,14 +3,14 @@
   'use strict';
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   if (!ASSETS || typeof ASSETS !== 'object') return;
-  if (location.protocol === 'plugin:') return;
+  if (/^(?:plugin|data|about|chrome|chrome-extension|devtools|blob):$/i.test(location.protocol)) return;
 
   const t = (zh, en) => withZh === false ? en : zh;
   const SIZE_MIN = 72;
   const SIZE_MAX = 225;
-  const STATE_KEY = '__agyStarPetRuntimeV6_0';
+  const STATE_KEY = '__agyStarPetRuntimeV6_2';
   const PREF_KEY = 'agyStarPetPrefsV3';
-  for (const oldKey of ['__agyStarPetRuntimeV1', '__agyStarPetRuntimeV2', '__agyStarPetRuntimeV3', '__agyStarPetRuntimeV4', '__agyStarPetRuntimeV5', '__agyStarPetRuntimeV5_1', '__agyStarPetRuntimeV5_2', '__agyStarPetRuntimeV5_3', '__agyStarPetRuntimeV5_4', '__agyStarPetRuntimeV5_5', '__agyStarPetRuntimeV5_6', '__agyStarPetRuntimeV5_7', '__agyStarPetRuntimeV5_8', STATE_KEY]) {
+  for (const oldKey of ['__agyStarPetRuntimeV1', '__agyStarPetRuntimeV2', '__agyStarPetRuntimeV3', '__agyStarPetRuntimeV4', '__agyStarPetRuntimeV5', '__agyStarPetRuntimeV5_1', '__agyStarPetRuntimeV5_2', '__agyStarPetRuntimeV5_3', '__agyStarPetRuntimeV5_4', '__agyStarPetRuntimeV5_5', '__agyStarPetRuntimeV5_6', '__agyStarPetRuntimeV5_7', '__agyStarPetRuntimeV5_8', '__agyStarPetRuntimeV6_0', '__agyStarPetRuntimeV6_1', STATE_KEY]) {
     try { window[oldKey]?.destroy?.(); } catch (_) {}
   }
 
@@ -1175,6 +1175,7 @@
 
   function pollAIState() {
     if (destroyed || !prefs.visible) return;
+    if (document.hidden || (typeof document.hasFocus === 'function' && !document.hasFocus())) return;
     const st = detectAIState();
     window.__agyStarPetLastAI = st;
     const generating = st.active;
@@ -1515,6 +1516,26 @@
     }
   }
 
+  let petPollMs = window.__AGY_STAR_PERF_MODE__ === 'eco' ? 1300 : 650;
+
+  function restartPollTimer() {
+    clearInterval(aiPollTimer);
+    aiPollTimer = setInterval(pollAIState, petPollMs);
+  }
+
+  function onPerfModeEvent(e) {
+    const m = e?.detail?.mode || window.__AGY_STAR_PERF_MODE__;
+    const nextMs = m === 'eco' ? 1300 : 650;
+    if (nextMs !== petPollMs) {
+      petPollMs = nextMs;
+      if (!destroyed) restartPollTimer();
+    }
+  }
+
+  function onFocus() {
+    if (!destroyed && prefs.visible) pollAIState();
+  }
+
   function destroy() {
     destroyed = true;
     clearTimeout(moodTimer);
@@ -1527,7 +1548,9 @@
     document.removeEventListener('click', onDocClick);
     window.removeEventListener('keydown', onKeydown);
     window.removeEventListener('resize', onResize);
+    window.removeEventListener('focus', onFocus);
     window.removeEventListener('agy-star-pet-command', onCommand);
+    window.removeEventListener('agy-star-perf-mode', onPerfModeEvent);
     hostEl?.remove();
     styleEl?.remove();
     delete window[STATE_KEY];
@@ -1541,11 +1564,13 @@
     ensureStyle();
     buildDOM();
     scheduleBlink();
-    aiPollTimer = setInterval(pollAIState, 650);
+    restartPollTimer();
     document.addEventListener('click', onDocClick);
     window.addEventListener('keydown', onKeydown);
     window.addEventListener('resize', onResize);
+    window.addEventListener('focus', onFocus);
     window.addEventListener('agy-star-pet-command', onCommand);
+    window.addEventListener('agy-star-perf-mode', onPerfModeEvent);
     setTimeout(syncThemeAndMenu, 600);
     window.dispatchEvent(new CustomEvent('agy-star-pet-state', { detail: { visible: prefs.visible, pack: prefs.pack } }));
   }

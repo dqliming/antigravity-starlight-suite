@@ -452,7 +452,7 @@ function isInjectableTarget(target) {
     if (url.protocol === 'file:') return /(?:^|\/)antigravity(?:\.app)?\//i.test(url.pathname);
     return ['http:', 'https:'].includes(url.protocol) &&
       ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) &&
-      /\bAntigravity\b/i.test(target.title || '');
+      /(?:\bAntigravity\b|反重力)/i.test(target.title || '');
   } catch (_) {
     return false;
   }

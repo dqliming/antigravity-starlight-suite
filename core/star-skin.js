@@ -3,23 +3,27 @@
   'use strict';
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   if (!Array.isArray(WALLPAPERS) || WALLPAPERS.length === 0) return;
-  if (location.protocol === 'plugin:') return;
+  if (/^(?:plugin|data|about|chrome|chrome-extension|devtools|blob):$/i.test(location.protocol)) return;
 
   const { withZh = true, includeMotion = true, includePet = true, includeComposer = true, taskUiCss = '' } = config || {};
   const t = (zh, en) => withZh ? zh : en;
 
-  const STATE_KEY = '__agyStarSkinRuntimeV15_29';
+  const STATE_KEY = '__agyStarSkinRuntimeV15_38';
   const PREF_KEY = 'agyStarSkinPrefsV4';
   const SPLASH_SESSION_KEY = 'agyStarSplashPlayedV1';
-  for (const oldKey of ['__agyStarSkinRuntimeV1', '__agyStarSkinRuntimeV2', '__agyStarSkinRuntimeV3', '__agyStarSkinRuntimeV4', '__agyStarSkinRuntimeV5', '__agyStarSkinRuntimeV6', '__agyStarSkinRuntimeV7', '__agyStarSkinRuntimeV8', '__agyStarSkinRuntimeV9', '__agyStarSkinRuntimeV10', '__agyStarSkinRuntimeV11', '__agyStarSkinRuntimeV12', '__agyStarSkinRuntimeV13', '__agyStarSkinRuntimeV14', '__agyStarSkinRuntimeV14_1', '__agyStarSkinRuntimeV14_2', '__agyStarSkinRuntimeV14_3', '__agyStarSkinRuntimeV14_4', '__agyStarSkinRuntimeV14_5', '__agyStarSkinRuntimeV14_6', '__agyStarSkinRuntimeV14_7', '__agyStarSkinRuntimeV14_8', '__agyStarSkinRuntimeV14_9', '__agyStarSkinRuntimeV15_0', '__agyStarSkinRuntimeV15_1', '__agyStarSkinRuntimeV15_2', '__agyStarSkinRuntimeV15_3', '__agyStarSkinRuntimeV15_4', '__agyStarSkinRuntimeV15_5', '__agyStarSkinRuntimeV15_6', '__agyStarSkinRuntimeV15_7', '__agyStarSkinRuntimeV15_8', '__agyStarSkinRuntimeV15_9', '__agyStarSkinRuntimeV15_10', '__agyStarSkinRuntimeV15_11', '__agyStarSkinRuntimeV15_12', '__agyStarSkinRuntimeV15_13', '__agyStarSkinRuntimeV15_14', '__agyStarSkinRuntimeV15_15', '__agyStarSkinRuntimeV15_16', '__agyStarSkinRuntimeV15_17', '__agyStarSkinRuntimeV15_18', '__agyStarSkinRuntimeV15_19', '__agyStarSkinRuntimeV15_20', '__agyStarSkinRuntimeV15_21', '__agyStarSkinRuntimeV15_22', '__agyStarSkinRuntimeV15_23', '__agyStarSkinRuntimeV15_24', '__agyStarSkinRuntimeV15_25', '__agyStarSkinRuntimeV15_26', '__agyStarSkinRuntimeV15_27', '__agyStarSkinRuntimeV15_28']) {
+  for (const oldKey of ['__agyStarSkinRuntimeV1', '__agyStarSkinRuntimeV2', '__agyStarSkinRuntimeV3', '__agyStarSkinRuntimeV4', '__agyStarSkinRuntimeV5', '__agyStarSkinRuntimeV6', '__agyStarSkinRuntimeV7', '__agyStarSkinRuntimeV8', '__agyStarSkinRuntimeV9', '__agyStarSkinRuntimeV10', '__agyStarSkinRuntimeV11', '__agyStarSkinRuntimeV12', '__agyStarSkinRuntimeV13', '__agyStarSkinRuntimeV14', '__agyStarSkinRuntimeV14_1', '__agyStarSkinRuntimeV14_2', '__agyStarSkinRuntimeV14_3', '__agyStarSkinRuntimeV14_4', '__agyStarSkinRuntimeV14_5', '__agyStarSkinRuntimeV14_6', '__agyStarSkinRuntimeV14_7', '__agyStarSkinRuntimeV14_8', '__agyStarSkinRuntimeV14_9', '__agyStarSkinRuntimeV15_0', '__agyStarSkinRuntimeV15_1', '__agyStarSkinRuntimeV15_2', '__agyStarSkinRuntimeV15_3', '__agyStarSkinRuntimeV15_4', '__agyStarSkinRuntimeV15_5', '__agyStarSkinRuntimeV15_6', '__agyStarSkinRuntimeV15_7', '__agyStarSkinRuntimeV15_8', '__agyStarSkinRuntimeV15_9', '__agyStarSkinRuntimeV15_10', '__agyStarSkinRuntimeV15_11', '__agyStarSkinRuntimeV15_12', '__agyStarSkinRuntimeV15_13', '__agyStarSkinRuntimeV15_14', '__agyStarSkinRuntimeV15_15', '__agyStarSkinRuntimeV15_16', '__agyStarSkinRuntimeV15_17', '__agyStarSkinRuntimeV15_18', '__agyStarSkinRuntimeV15_19', '__agyStarSkinRuntimeV15_20', '__agyStarSkinRuntimeV15_21', '__agyStarSkinRuntimeV15_22', '__agyStarSkinRuntimeV15_23', '__agyStarSkinRuntimeV15_24', '__agyStarSkinRuntimeV15_25', '__agyStarSkinRuntimeV15_26', '__agyStarSkinRuntimeV15_27', '__agyStarSkinRuntimeV15_28', '__agyStarSkinRuntimeV15_29', '__agyStarSkinRuntimeV15_30', '__agyStarSkinRuntimeV15_31', '__agyStarSkinRuntimeV15_32', '__agyStarSkinRuntimeV15_33', '__agyStarSkinRuntimeV15_34', '__agyStarSkinRuntimeV15_35', '__agyStarSkinRuntimeV15_36', '__agyStarSkinRuntimeV15_37']) {
     try { window[oldKey]?.destroy?.(); } catch (_) {}
   }
-  if (window[STATE_KEY]?.installed && window[STATE_KEY]?.doc === document) return;
+  if (window[STATE_KEY]?.installed && window[STATE_KEY]?.doc === document) {
+    try { window[STATE_KEY]?.refreshMedia?.(); } catch (_) {}
+    return;
+  }
   try { window[STATE_KEY]?.destroy?.(); } catch (_) {}
 
   const DEFAULT_PREFS = {
     wallpaperId: 'auto',    // First-run only: adapts to current app tone; once user picks any wallpaper, strictly remembers last selection!
     outputMode: 'glass',    // 'glass' (DSH per-line/paragraph bubbles) | 'transparent' (full glassless)
+    perfMode: 'balanced',   // 'high' (最高120Hz) | 'balanced' (中等推荐) | 'eco' (省电)
     opacity: 90,            // wallpaper opacity 15..100
     glassScale: 100,        // multiplier 40..200
     sloganMode: 'auto',     // 'auto' (live quota) | 'photo'
@@ -77,6 +81,7 @@
       return {
         wallpaperId: migratedWpId,
         outputMode: best.outputMode === 'transparent' ? 'transparent' : 'glass',
+        perfMode: ['high', 'balanced', 'eco'].includes(best.perfMode) ? best.perfMode : DEFAULT_PREFS.perfMode,
         opacity: Number.isFinite(Number(best.opacity)) ? Math.min(100, Math.max(15, Number(best.opacity))) : DEFAULT_PREFS.opacity,
         glassScale: Number.isFinite(Number(best.glassScale)) ? Math.min(200, Math.max(40, Number(best.glassScale))) : DEFAULT_PREFS.glassScale,
         sloganMode: best.sloganMode === 'photo' ? 'photo' : 'auto',
@@ -94,7 +99,24 @@
     writeCookie(PREF_KEY, payload);
   }
 
+  function getPerfMode() {
+    return ['high', 'balanced', 'eco'].includes(prefs.perfMode) ? prefs.perfMode : 'balanced';
+  }
+
+  function applyPerfMode(mode, persist = true) {
+    const next = ['high', 'balanced', 'eco'].includes(mode) ? mode : 'balanced';
+    prefs.perfMode = next;
+    window.__AGY_STAR_PERF_MODE__ = next;
+    if (persist) savePrefs(prefs);
+    window.dispatchEvent(new CustomEvent('agy-star-perf-mode', { detail: { mode: next } }));
+    if (wallpaperVideo && activeVideoSrc && wallpaperCanvas && wallpaperCanvas.style.display !== 'none') {
+      try { paintVideoFrameFn?.(); } catch (_) {}
+    }
+    renderSwitcherUI();
+  }
+
   let prefs = loadPrefs();
+  window.__AGY_STAR_PERF_MODE__ = getPerfMode();
   let root = null;
   let layer = null;
   let mediaWrap = null;
@@ -103,8 +125,15 @@
   let wallpaperCanvas = null;
   let wallpaperCanvasCtx = null;
   let videoFrameCbId = 0;
+  let videoFramePending = false;
+  let videoPaintCount = 0;
   let activeVideoSrc = '';
   let videoFocusWired = false;
+  let videoBlurTimer = 0;
+  let videoFocusCleanup = null;
+  let cancelPendingVideoFrameFn = null;
+  let paintVideoFrameFn = null;
+  let scheduleNextVideoFrameFn = null;
   let styleEl = null;
   let uiWrap = null;
   let panelOpen = false;
@@ -430,7 +459,6 @@
         border-radius: 20px !important;
         box-shadow: 0 3px 14px var(--agy-star-shadow) !important;
         isolation: isolate !important;
-        will-change: backdrop-filter !important;
       }
       html.agy-star-on .surface-composer::before,
       html.agy-star-on .surface-composer::after,
@@ -2032,7 +2060,13 @@
         delete layer.dataset.tone;
       }
       if (wallpaperVideo) {
+        try { cancelPendingVideoFrameFn?.(); } catch (_) {}
         try { wallpaperVideo.pause(); } catch (_) {}
+        activeVideoSrc = '';
+        if (wallpaperVideo.hasAttribute('src')) {
+          wallpaperVideo.removeAttribute('src');
+          wallpaperVideo.load();
+        }
       }
       if (wallpaperCanvas) {
         wallpaperCanvas.style.opacity = '0';
@@ -2087,83 +2121,185 @@
       wallpaperVideo.setAttribute('loop', '');
       wallpaperVideo.setAttribute('playsinline', '');
 
-      // Right-character-only feathered <canvas> overlay (keeps left sky & top-left 100% lossless original <img>!)
+      // Right-character-only PHYSICALLY ISOLATED feathered <canvas> overlay (occupies only right 44% strip so left sidebar
+      // and left/center chat backdrop-filter layers NEVER invalidate on every video frame, boosting FPS & cutting GPU load!)
+      const LIVE_SPLIT_RATIO = 0.56;
       wallpaperCanvas = document.createElement('canvas');
-      wallpaperCanvas.width = 1920;
+      wallpaperCanvas.width = 840;
       wallpaperCanvas.height = 1080;
-      const rightOnlyMask = 'linear-gradient(90deg, transparent 0%, transparent 56%, black 66%, black 100%)';
+      const rightStripMask = 'linear-gradient(90deg, transparent 0%, black 22%, black 100%)';
       Object.assign(wallpaperCanvas.style, {
-        position: 'absolute', inset: '0', width: '100%', height: '100%', maxWidth: 'none',
-        objectFit: 'cover', pointerEvents: 'none', opacity: '0', display: 'none',
+        position: 'absolute',
+        left: `${LIVE_SPLIT_RATIO * 100}%`,
+        top: '0',
+        width: `${(1 - LIVE_SPLIT_RATIO) * 100}%`,
+        height: '100%',
+        maxWidth: 'none',
+        pointerEvents: 'none',
+        opacity: '0',
+        display: 'none',
+        contain: 'strict',
         transition: 'opacity 0.35s ease',
-        maskImage: rightOnlyMask,
-        webkitMaskImage: rightOnlyMask
+        maskImage: rightStripMask,
+        webkitMaskImage: rightStripMask
       });
-      wallpaperCanvasCtx = wallpaperCanvas.getContext('2d', { alpha: false });
+      wallpaperCanvasCtx = wallpaperCanvas.getContext('2d', { alpha: false, desynchronized: true });
 
       const paintVideoFrame = () => {
         if (!wallpaperVideo || !wallpaperCanvasCtx || !activeVideoSrc || wallpaperCanvas.style.display === 'none') return;
         if (wallpaperVideo.readyState >= 2 && wallpaperVideo.videoWidth > 0) {
           const vw = wallpaperVideo.videoWidth;
           const vh = wallpaperVideo.videoHeight;
-          if (wallpaperCanvas.width !== vw || wallpaperCanvas.height !== vh) {
-            wallpaperCanvas.width = vw;
-            wallpaperCanvas.height = vh;
+          const W = Math.max(1, window.innerWidth || 1440);
+          const H = Math.max(1, window.innerHeight || 900);
+          const curWp = getActiveWallpaper();
+          const ox = curWp?.x ?? 1;
+          const oy = curWp?.y ?? 0.5;
+          const zoom = curWp?.zoom ?? 1;
+          const splitX = W * LIVE_SPLIT_RATIO;
+          const stripW = W - splitX;
+          const pm = getPerfMode();
+          const maxDpr = pm === 'high' ? 2.0 : (pm === 'eco' ? 1.0 : 1.5);
+          const dprCap = Math.min(window.devicePixelRatio || 1, maxDpr);
+          const targetW = Math.max(64, Math.min(vw, Math.round(stripW * dprCap)));
+          const targetH = Math.max(64, Math.min(vh, Math.round(H * dprCap)));
+          if (wallpaperCanvas.width !== targetW || wallpaperCanvas.height !== targetH) {
+            wallpaperCanvas.width = targetW;
+            wallpaperCanvas.height = targetH;
           }
-          wallpaperCanvasCtx.drawImage(wallpaperVideo, 0, 0, vw, vh);
+          // Exact sub-pixel inverse mapping matching wallpaperImage's object-fit:cover + object-position + transform:scale(zoom)
+          const coverScale = Math.max(W / vw, H / vh);
+          const dx0 = (W - vw * coverScale) * ox;
+          const dy0 = (H - vh * coverScale) * oy;
+          const mapX = (screenX) => ((screenX - ox * W) / zoom + ox * W - dx0) / coverScale;
+          const mapY = (screenY) => ((screenY - oy * H) / zoom + oy * H - dy0) / coverScale;
+          let sx = mapX(splitX);
+          let sy = mapY(0);
+          let ex = mapX(W);
+          let ey = mapY(H);
+          sx = Math.max(0, Math.min(vw - 1, sx));
+          sy = Math.max(0, Math.min(vh - 1, sy));
+          ex = Math.max(sx + 1, Math.min(vw, ex));
+          ey = Math.max(sy + 1, Math.min(vh, ey));
+          wallpaperCanvasCtx.drawImage(wallpaperVideo, sx, sy, ex - sx, ey - sy, 0, 0, targetW, targetH);
+          videoPaintCount += 1;
           if (wallpaperCanvas.style.opacity !== '1') {
             wallpaperCanvas.style.opacity = '1';
           }
         }
       };
 
+      const cancelPendingVideoFrame = () => {
+        if (!videoFramePending && !videoFrameCbId) return;
+        videoFramePending = false;
+        try {
+          if (wallpaperVideo && typeof wallpaperVideo.cancelVideoFrameCallback === 'function' && videoFrameCbId) {
+            wallpaperVideo.cancelVideoFrameCallback(videoFrameCbId);
+          } else if (videoFrameCbId) {
+            cancelAnimationFrame(videoFrameCbId);
+          }
+        } catch (_) {}
+        videoFrameCbId = 0;
+      };
+
       const scheduleNextVideoFrame = () => {
-        if (!wallpaperVideo || !activeVideoSrc || !active || layer?.style.display === 'none') return;
+        if (videoFramePending || !wallpaperVideo || !activeVideoSrc || !active || layer?.style.display === 'none') return;
+        videoFramePending = true;
         if (typeof wallpaperVideo.requestVideoFrameCallback === 'function') {
           videoFrameCbId = wallpaperVideo.requestVideoFrameCallback(() => {
+            videoFramePending = false;
+            videoFrameCbId = 0;
             paintVideoFrame();
-            if (!wallpaperVideo.paused && !document.hidden) scheduleNextVideoFrame();
+            if (active && wallpaperVideo && !wallpaperVideo.paused && !document.hidden) scheduleNextVideoFrame();
           });
         } else {
           videoFrameCbId = requestAnimationFrame(() => {
+            videoFramePending = false;
+            videoFrameCbId = 0;
             paintVideoFrame();
-            if (!wallpaperVideo.paused && !document.hidden) scheduleNextVideoFrame();
+            if (active && wallpaperVideo && !wallpaperVideo.paused && !document.hidden) scheduleNextVideoFrame();
           });
+        }
+      };
+      cancelPendingVideoFrameFn = cancelPendingVideoFrame;
+      paintVideoFrameFn = paintVideoFrame;
+      scheduleNextVideoFrameFn = scheduleNextVideoFrame;
+
+      const isRecordingShowcase = () =>
+        document.documentElement.classList.contains('agy-star-showcase') ||
+        document.documentElement.hasAttribute('data-agy-composer-stage');
+
+      const resumeVideoIfNeeded = () => {
+        clearTimeout(videoBlurTimer);
+        videoBlurTimer = 0;
+        if (!wallpaperVideo || !activeVideoSrc || !active || layer?.style.display === 'none' || document.hidden) return;
+        if (wallpaperVideo.paused) {
+          wallpaperVideo.play().then(scheduleNextVideoFrame).catch(() => {});
         }
       };
 
       wallpaperVideo.addEventListener('canplay', () => {
         if (!wallpaperVideo || !activeVideoSrc || wallpaperCanvas.style.display === 'none') return;
         paintVideoFrame();
-        if (!document.hidden && document.hasFocus()) {
+        if (!document.hidden) {
           wallpaperVideo.play().then(scheduleNextVideoFrame).catch(() => {});
         }
       });
       wallpaperVideo.addEventListener('play', scheduleNextVideoFrame);
+      wallpaperVideo.addEventListener('ended', () => {
+        if (wallpaperVideo && activeVideoSrc && !document.hidden) {
+          try { wallpaperVideo.currentTime = 0; } catch (_) {}
+          wallpaperVideo.play().then(scheduleNextVideoFrame).catch(() => {});
+        }
+      });
       mediaWrap.appendChild(wallpaperCanvas);
       layer.appendChild(mediaWrap);
 
       if (!videoFocusWired) {
         videoFocusWired = true;
-        const syncVideoPlayback = () => {
+        const onVis = () => {
           if (!wallpaperVideo || !activeVideoSrc || !active || layer?.style.display === 'none') return;
           if (document.hidden) {
+            clearTimeout(videoBlurTimer);
+            cancelPendingVideoFrame();
             try { wallpaperVideo.pause(); } catch (_) {}
           } else {
-            wallpaperVideo.play().then(scheduleNextVideoFrame).catch(() => {});
+            resumeVideoIfNeeded();
           }
         };
-        document.addEventListener('visibilitychange', syncVideoPlayback);
-        window.addEventListener('blur', () => {
-          if (wallpaperVideo && activeVideoSrc) {
-            try { wallpaperVideo.pause(); } catch (_) {}
+        const onBlur = () => {
+          if (!wallpaperVideo || !activeVideoSrc || isRecordingShowcase()) return;
+          clearTimeout(videoBlurTimer);
+          const pm = getPerfMode();
+          const blurMs = pm === 'high' ? 10000 : (pm === 'eco' ? 300 : 3500);
+          videoBlurTimer = setTimeout(() => {
+            if (wallpaperVideo && activeVideoSrc && !document.hasFocus() && !isRecordingShowcase()) {
+              cancelPendingVideoFrame();
+              try { wallpaperVideo.pause(); } catch (_) {}
+            }
+          }, blurMs);
+        };
+        const onWake = () => resumeVideoIfNeeded();
+        const onVideoResize = () => {
+          if (wallpaperVideo && activeVideoSrc && wallpaperCanvas && wallpaperCanvas.style.display !== 'none') {
+            paintVideoFrame();
           }
-        });
-        window.addEventListener('focus', () => {
-          if (wallpaperVideo && activeVideoSrc && active && layer?.style.display !== 'none') {
-            wallpaperVideo.play().then(scheduleNextVideoFrame).catch(() => {});
-          }
-        });
+        };
+        document.addEventListener('visibilitychange', onVis);
+        window.addEventListener('blur', onBlur);
+        window.addEventListener('focus', onWake);
+        window.addEventListener('resize', onVideoResize);
+        document.addEventListener('pointerdown', onWake, true);
+        document.addEventListener('keydown', onWake, true);
+        videoFocusCleanup = () => {
+          clearTimeout(videoBlurTimer);
+          document.removeEventListener('visibilitychange', onVis);
+          window.removeEventListener('blur', onBlur);
+          window.removeEventListener('focus', onWake);
+          window.removeEventListener('resize', onVideoResize);
+          document.removeEventListener('pointerdown', onWake, true);
+          document.removeEventListener('keydown', onWake, true);
+        };
       }
       document.body.prepend(layer);
     }
@@ -2190,12 +2326,10 @@
     const mediaBase = typeof window.__AGY_STAR_MEDIA_BASE__ === 'string' ? window.__AGY_STAR_MEDIA_BASE__.replace(/\/+$/, '') : '';
     const nextVideoUrl = (wp.videoFile && mediaBase) ? `${mediaBase}/${encodeURIComponent(wp.videoFile)}` : '';
     if (wallpaperVideo && wallpaperCanvas) {
-      wallpaperCanvas.style.objectPosition = position;
-      wallpaperCanvas.style.transformOrigin = position;
-      wallpaperCanvas.style.transform = `scale(${wp.zoom ?? 1})`;
       if (nextVideoUrl) {
         wallpaperCanvas.style.display = 'block';
         if (activeVideoSrc !== nextVideoUrl) {
+          cancelPendingVideoFrameFn?.();
           activeVideoSrc = nextVideoUrl;
           wallpaperCanvas.style.opacity = '0';
           wallpaperVideo.src = nextVideoUrl;
@@ -2204,9 +2338,10 @@
           wallpaperCanvas.style.opacity = '1';
         }
         if (!document.hidden) {
-          wallpaperVideo.play().catch(() => {});
+          wallpaperVideo.play().then(() => scheduleNextVideoFrameFn?.()).catch(() => {});
         }
       } else {
+        cancelPendingVideoFrameFn?.();
         activeVideoSrc = '';
         try { wallpaperVideo.pause(); } catch (_) {}
         wallpaperCanvas.style.opacity = '0';
@@ -2318,6 +2453,10 @@
     }
     for (const btn of uiWrap.querySelectorAll('[data-mode]')) {
       btn.classList.toggle('active', btn.getAttribute('data-mode') === prefs.outputMode);
+    }
+    const curPerf = getPerfMode();
+    for (const btn of uiWrap.querySelectorAll('[data-perf]')) {
+      btn.classList.toggle('active', btn.getAttribute('data-perf') === curPerf);
     }
     const opVal = uiWrap.querySelector('[data-role="op-val"]');
     const opSlider = uiWrap.querySelector('[data-role="op-slider"]');
@@ -3377,6 +3516,14 @@
           </div>
         </div>
         <div class="agy-sp-row">
+          <div class="agy-sp-row-head"><span>${t('美观度与省电性', 'Visual smoothness & battery')}</span></div>
+          <div class="agy-sp-grid" style="grid-template-columns:1fr 1fr 1fr;">
+            <button type="button" class="agy-sp-btn" data-perf="high" title="${t('全组件 120Hz 满血 + 动态壁纸 2.0x 锐利 + 切窗延迟 8–10 秒休眠', 'Max: 120Hz everywhere + 2x live wallpaper + relaxed 8-10s pause')}">${t('最高', 'Max')}</button>
+            <button type="button" class="agy-sp-btn" data-perf="balanced" title="${t('推荐平衡：打字/演出 120Hz、日常 60Hz、动态壁纸 1.5x、切窗 1.5–3.5 秒休眠', 'Balanced: 120Hz active / 60Hz daily / 1.5x live wallpaper')}">${t('中等·推荐', 'Balanced')}</button>
+            <button type="button" class="agy-sp-btn" data-perf="eco" title="${t('长续航：打字 90Hz、静态粒子 30Hz、动态壁纸 1.0x、切窗 0.3 秒即休眠（毛玻璃完整保留）', 'Eco: 90Hz active / 30Hz idle / 1.0x live wallpaper')}">${t('省电', 'Eco')}</button>
+          </div>
+        </div>
+        <div class="agy-sp-row">
           <div class="agy-sp-row-head"><span>${t('玻璃浓度倍率', 'Glass intensity')}</span><span data-role="gl-val">${prefs.glassScale}%</span></div>
           <input type="range" class="agy-sp-slider" data-role="gl-slider" min="40" max="200" step="5" value="${prefs.glassScale}" />
         </div>
@@ -3423,7 +3570,10 @@
             <button type="button" class="agy-sp-btn" data-composer-act="orbit">${t('星轨月台', 'Orbit')}</button>
             <button type="button" class="agy-sp-btn" data-composer-act="mountain">${t('紫雾星山', 'Mountain')}</button>
             <button type="button" class="agy-sp-btn" data-composer-act="off">${t('关闭', 'Off')}</button>
-            <button type="button" class="agy-sp-btn" data-composer-act="cinema" title="${t('播放 7 秒输入栏五幕微剧场小动画（暗夜起幕→流云破晓→自动归原）', 'Play 7s 5-act composer cinema showcase (Night -> Dawn crossfade -> Auto-restore)')}">${t('🎬 小动画', '🎬 Cinema')}</button>
+            <button type="button" class="agy-sp-btn" data-composer-act="cinema" title="${t('一键播放/重播输入栏破框演出（暗夜起卷→星鹤破云破晓→灵燕传书），按 Esc 随时退出净空片场', 'Play / replay Composer Stage Showcase (Esc to exit)')}">${t('🎬 演出模式', '🎬 Stage')}</button>
+          </div>
+          <div class="agy-sp-sb-tools" data-role="composer-stage-tools" style="grid-template-columns:1fr;">
+            <button type="button" class="agy-sp-btn" data-composer-act="stage-exit">${t('✕ 退出演出片场（或按 Esc）', '✕ Exit Stage (or press Esc)')}</button>
           </div>
         </div>
         <div class="agy-sp-row">
@@ -3494,6 +3644,12 @@
         applyWallpaperVisual();
       });
     }
+    for (const btn of uiWrap.querySelectorAll('[data-perf]')) {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        applyPerfMode(btn.getAttribute('data-perf'), true);
+      });
+    }
     uiWrap.querySelector('[data-role="op-slider"]').addEventListener('input', (e) => {
       prefs.opacity = Number(e.target.value);
       savePrefs(prefs);
@@ -3533,11 +3689,20 @@
         renderSwitcherUI();
       });
     }
-    const syncComposerButtons = (preset) => {
+    let composerStageActive = false;
+    const composerStageToolsEl = uiWrap.querySelector('[data-role="composer-stage-tools"]');
+    const syncComposerButtons = (preset, stageOn) => {
+      if (typeof stageOn === 'boolean') composerStageActive = stageOn;
+      if (composerStageToolsEl) composerStageToolsEl.classList.toggle('visible', composerStageActive);
       for (const btn of uiWrap.querySelectorAll('[data-composer-act]')) {
         const act = btn.getAttribute('data-composer-act');
-        if (act === 'flight' || act === 'cinema') continue;
-        btn.classList.toggle('active', act === preset);
+        if (act === 'flight' || act === 'stage-exit') continue;
+        if (act === 'cinema') {
+          btn.classList.toggle('active', composerStageActive);
+          btn.textContent = composerStageActive ? t('▶ 重播演出', '▶ Replay') : t('🎬 演出模式', '🎬 Stage');
+          continue;
+        }
+        if (preset !== undefined) btn.classList.toggle('active', act === preset);
       }
     };
     for (const btn of uiWrap.querySelectorAll('[data-composer-act]')) {
@@ -3548,9 +3713,15 @@
           panelOpen = false;
           uiWrap.classList.remove('open');
           renderSwitcherUI();
+          // Always 1-click play / instant replay! Use Esc or the Exit Stage button to leave stage mode.
           window.dispatchEvent(new CustomEvent('agy-star-composer-command', {
-            detail: { action: 'cinema', toggleDayNight: true }
+            detail: { action: 'cinema', toggleDayNight: true, stageMode: true, toggle: false }
           }));
+        } else if (act === 'stage-exit') {
+          panelOpen = false;
+          uiWrap.classList.remove('open');
+          renderSwitcherUI();
+          window.dispatchEvent(new CustomEvent('agy-star-composer-command', { detail: { action: 'stage-exit' } }));
         } else {
           window.dispatchEvent(new CustomEvent('agy-star-composer-command', { detail: { action: 'set-preset', preset: act } }));
           syncComposerButtons(act);
@@ -3563,12 +3734,26 @@
         setCinemaTempTone(e.detail.tone === 'light' ? 'light' : 'dark', Number(e.detail.durationMs) || 780);
       } else if (act === 'cinema-restore') {
         restoreCinemaTempWallpaper(Number(e.detail.durationMs) || 760);
+      } else if (act === 'composer-stage') {
+        const on = Boolean(e.detail?.active);
+        composerStageActive = on;
+        if (on) {
+          document.documentElement.setAttribute('data-agy-composer-stage', '1');
+          if (typeof setShowcaseDOM === 'function') setShowcaseDOM('soft');
+        } else {
+          document.documentElement.removeAttribute('data-agy-composer-stage');
+          restoreCinemaTempWallpaper(Number(e.detail?.durationMs) || 520);
+          if (currentMotionMode !== 'starburst' && typeof setShowcaseDOM === 'function') {
+            setShowcaseDOM('off');
+          }
+        }
+        syncComposerButtons(undefined, on);
       } else if (act === 'toggle-daynight') {
         toggleDayNightWallpaper();
       }
     });
     window.addEventListener('agy-star-composer-state', (e) => {
-      syncComposerButtons(e?.detail?.preset || 'orbit');
+      syncComposerButtons(e?.detail?.preset || 'orbit', Boolean(e?.detail?.stageMode));
     });
     window.dispatchEvent(new CustomEvent('agy-star-composer-command', { detail: { action: 'query' } }));
     for (const btn of uiWrap.querySelectorAll('[data-splash-act]')) {
@@ -3617,20 +3802,26 @@
     };
 
     const findSidebarToggleBtn = () => {
-      const explicit = document.querySelector(
-        'button[aria-label*="sidebar" i], button[aria-label*="侧边栏"], button[title*="sidebar" i], button[title*="侧边栏"], button[data-testid*="sidebar" i]'
-      );
-      if (explicit && !explicit.closest('[data-agy-star-ui]')) return explicit;
+      // Strict top-left titlebar region guard: NEVER click sidebar item action menus (e.g. Context Monitor's ⋮ menu)!
+      const isTopLeftSidebarButton = (btn) => {
+        if (!btn || btn.closest('[data-agy-star-ui], [data-agy-star-sidebar], [role="menu"], [role="dialog"], aside, nav')) return false;
+        if (btn.getAttribute('aria-haspopup') === 'menu') return false;
+        const r = btn.getBoundingClientRect();
+        return r.top >= 0 && r.top <= 52 && r.left >= 50 && r.left <= 185 && r.width >= 16 && r.width <= 48 && r.height >= 16 && r.height <= 44;
+      };
+      for (const cand of document.querySelectorAll(
+        'button[aria-label*="sidebar" i], button[aria-label*="侧边栏"], button[aria-label*="边栏"], button[title*="sidebar" i], button[title*="侧边栏"], button[data-testid*="sidebar" i]'
+      )) {
+        if (isTopLeftSidebarButton(cand)) return cand;
+      }
       let best = null;
       let bestLeft = Infinity;
       for (const btn of document.querySelectorAll('button')) {
-        if (btn.closest('[data-agy-star-ui]')) continue;
+        if (!isTopLeftSidebarButton(btn)) continue;
         const r = btn.getBoundingClientRect();
-        if (r.top >= 0 && r.top <= 48 && r.left >= 58 && r.left <= 160 && r.width >= 16 && r.width <= 44 && r.height >= 16 && r.height <= 40) {
-          if (r.left < bestLeft) {
-            bestLeft = r.left;
-            best = btn;
-          }
+        if (r.left < bestLeft) {
+          bestLeft = r.left;
+          best = btn;
         }
       }
       return best;
@@ -3683,6 +3874,7 @@
         setTimeout(tagShowcaseSuggestions, 180);
       } else {
         document.documentElement.classList.remove('agy-star-showcase');
+    document.documentElement.removeAttribute('data-agy-composer-stage');
         if (showcaseCollapsedSidebar) {
           showcaseCollapsedSidebar = false;
           if (!isSidebarExpanded()) {
@@ -3696,10 +3888,10 @@
       currentMotionMode = mode || 'soft';
       const isSb = currentMotionMode === 'starburst';
       if (typeof showcaseArg === 'string') {
-        setShowcaseDOM(isSb ? showcaseArg : 'off');
+        if (isSb || !composerStageActive) setShowcaseDOM(isSb ? showcaseArg : 'off');
       } else if (typeof showcaseArg === 'boolean') {
-        setShowcaseDOM(isSb && showcaseArg ? (currentShowcaseMode === 'soft' ? 'soft' : 'full') : 'off');
-      } else if (!isSb && showcaseDOMActive) {
+        if (isSb || !composerStageActive) setShowcaseDOM(isSb && showcaseArg ? (currentShowcaseMode === 'soft' ? 'soft' : 'full') : 'off');
+      } else if (!isSb && showcaseDOMActive && !composerStageActive) {
         setShowcaseDOM('off');
         window.dispatchEvent(new CustomEvent('agy-star-motion-command', { detail: { action: 'set-showcase', mode: 'off' } }));
       }
@@ -3779,10 +3971,17 @@
   }
 
   function onKeydown(e) {
-    if (e.key === 'Escape' && document.documentElement.classList.contains('agy-star-showcase')) {
-      e.preventDefault();
-      window.dispatchEvent(new CustomEvent('agy-star-motion-command', { detail: { action: 'set-showcase', mode: 'off' } }));
-      return;
+    if (e.key === 'Escape') {
+      if (document.documentElement.hasAttribute('data-agy-composer-stage')) {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent('agy-star-composer-command', { detail: { action: 'stage-exit' } }));
+        return;
+      }
+      if (document.documentElement.classList.contains('agy-star-showcase')) {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent('agy-star-motion-command', { detail: { action: 'set-showcase', mode: 'off' } }));
+        return;
+      }
     }
     if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'b') {
       e.preventDefault();
@@ -3794,6 +3993,23 @@
     active = false;
     clearTimeout(scanTimer);
     clearInterval(quotaPollTimer);
+    try { videoFocusCleanup?.(); } catch (_) {}
+    videoFocusCleanup = null;
+    videoFocusWired = false;
+    if (wallpaperVideo) {
+      videoFramePending = false;
+      try {
+        if (typeof wallpaperVideo.cancelVideoFrameCallback === 'function' && videoFrameCbId) {
+          wallpaperVideo.cancelVideoFrameCallback(videoFrameCbId);
+        }
+      } catch (_) {}
+      videoFrameCbId = 0;
+      try { wallpaperVideo.pause(); } catch (_) {}
+      try {
+        wallpaperVideo.removeAttribute('src');
+        wallpaperVideo.load();
+      } catch (_) {}
+    }
     if (browserCutoutRaf) {
       cancelAnimationFrame(browserCutoutRaf);
       browserCutoutRaf = 0;
@@ -3817,6 +4033,7 @@
     uiWrap?.remove();
     document.documentElement.classList.remove('agy-star-on');
     document.documentElement.classList.remove('agy-star-showcase');
+    document.documentElement.removeAttribute('data-agy-composer-stage');
     document.documentElement.removeAttribute('data-agy-star-mode');
     document.documentElement.removeAttribute('data-agy-star-mismatch');
     document.documentElement.removeAttribute('data-agy-star-auto-ink');
@@ -3866,10 +4083,31 @@
     document.addEventListener('focusout', onEditableFocusOut, true);
     document.addEventListener('click', onUiClickSyncBrowser, true);
     setTimeout(applySlogan, 600);
-    quotaPollTimer = setInterval(applySlogan, 8000);
+    applyPerfMode(getPerfMode(), false);
+    quotaPollTimer = setInterval(() => {
+      if (document.hidden || (typeof document.hasFocus === 'function' && !document.hasFocus())) return;
+      applySlogan();
+    }, 8000);
   }
 
-  window[STATE_KEY] = { installed: true, doc: document, destroy, cycle: cycleWallpaper };
+  window[STATE_KEY] = {
+    installed: true,
+    doc: document,
+    destroy,
+    cycle: cycleWallpaper,
+    refreshMedia: applyWallpaperVisual,
+    setPerfMode: (m) => applyPerfMode(m, true),
+    getPerfMode,
+    getVideoStats: () => wallpaperVideo ? {
+      paused: wallpaperVideo.paused,
+      readyState: wallpaperVideo.readyState,
+      currentTime: +(wallpaperVideo.currentTime || 0).toFixed(2),
+      paintCount: videoPaintCount,
+      pending: videoFramePending,
+      src: activeVideoSrc,
+      canvasSize: wallpaperCanvas ? [wallpaperCanvas.width, wallpaperCanvas.height] : null
+    } : null
+  };
 
   if (document.readyState === 'loading') {
     window.addEventListener('DOMContentLoaded', boot, { once: true });

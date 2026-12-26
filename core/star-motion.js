@@ -14,9 +14,9 @@
 (function (standalone) {
   'use strict';
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  if (location.protocol === 'plugin:') return;
+  if (/^(?:plugin|data|about|chrome|chrome-extension|devtools|blob):$/i.test(location.protocol)) return;
 
-  const STATE_KEY = '__agyStarMotionRuntimeV13_5';
+  const STATE_KEY = '__agyStarMotionRuntimeV13_10';
   const PREF_KEY = 'agyStarMotionPrefsV1';
   const EMPTY_PROFILE = { orbits: [], nativeJewels: [] };
   for (const oldKey of [
@@ -57,6 +57,11 @@
     '__agyStarMotionRuntimeV13_2',
     '__agyStarMotionRuntimeV13_3',
     '__agyStarMotionRuntimeV13_4',
+    '__agyStarMotionRuntimeV13_5',
+    '__agyStarMotionRuntimeV13_6',
+    '__agyStarMotionRuntimeV13_7',
+    '__agyStarMotionRuntimeV13_8',
+    '__agyStarMotionRuntimeV13_9',
     STATE_KEY
   ]) {
     try { window[oldKey]?.destroy?.(); } catch (_) {}
@@ -133,6 +138,8 @@
   let dpr = 1;
   let destroyed = false;
   let pausedByBlur = false;
+  let motionBlurTimer = 0;
+  let perfMode = ['high', 'balanced', 'eco'].includes(window.__AGY_STAR_PERF_MODE__) ? window.__AGY_STAR_PERF_MODE__ : 'balanced';
 
   // Entities
   let fixedStars = []; // Authentic fixed-position twinkling sky stars (50% yellow, 50% white)
@@ -2540,11 +2547,23 @@
       return;
     }
 
-    if (now - lastFrameTs < 32) {
+    const isShowcaseOrStage = recordWhiteout ||
+      document.documentElement.classList.contains('agy-star-showcase') ||
+      document.documentElement.hasAttribute('data-agy-composer-stage');
+    const isHighEvent = prefs.mode === 'starburst' || showerActive;
+    let motionMinMs = 0;
+    if (isShowcaseOrStage || perfMode === 'high') {
+      motionMinMs = 0; // Full 120Hz in Showcase/Stage or Max tier
+    } else if (perfMode === 'eco') {
+      motionMinMs = isHighEvent ? 15 : 32; // Eco: 60Hz burst / 30Hz daily
+    } else {
+      motionMinMs = isHighEvent ? 0 : 15; // Balanced: 120Hz burst / 60Hz daily
+    }
+    if (motionMinMs > 0 && lastFrameTs && (now - lastFrameTs) < motionMinMs) {
       rafId = requestAnimationFrame(renderFrame);
       return;
     }
-    const dt = Math.min(50, now - lastFrameTs || 33) / 16.67;
+    const dt = Math.min(50, lastFrameTs ? (now - lastFrameTs) : 16.67) / 16.67;
     lastFrameTs = now;
 
     if (!attachToWallpaperLayer() || !ctx) {
@@ -3058,15 +3077,35 @@
     syncState();
   }
 
-  function onBlur() {
-    pausedByBlur = true;
-    if (rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
+  function onPerfModeEvent(e) {
+    const m = e?.detail?.mode || window.__AGY_STAR_PERF_MODE__;
+    if (['high', 'balanced', 'eco'].includes(m)) {
+      perfMode = m;
+      lastFrameTs = 0;
+      syncState();
     }
   }
 
+  function onBlur() {
+    if (recordWhiteout || document.documentElement.classList.contains('agy-star-showcase') || document.documentElement.hasAttribute('data-agy-composer-stage')) {
+      return;
+    }
+    clearTimeout(motionBlurTimer);
+    const delayMs = perfMode === 'high' ? 8000 : (perfMode === 'eco' ? 300 : 1500);
+    motionBlurTimer = setTimeout(() => {
+      if (!document.hasFocus() && !recordWhiteout && !document.documentElement.classList.contains('agy-star-showcase') && !document.documentElement.hasAttribute('data-agy-composer-stage')) {
+        pausedByBlur = true;
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      }
+    }, delayMs);
+  }
+
   function onFocus() {
+    clearTimeout(motionBlurTimer);
+    motionBlurTimer = 0;
     pausedByBlur = false;
     syncState();
   }
@@ -3105,6 +3144,7 @@
 
   function destroy() {
     destroyed = true;
+    clearTimeout(motionBlurTimer);
     if (rafId) cancelAnimationFrame(rafId);
     clearInterval(retryTimer);
     document.removeEventListener('visibilitychange', onVisibility);
@@ -3113,6 +3153,7 @@
     window.removeEventListener('resize', onResize);
     window.removeEventListener('keydown', onStandaloneShortcut);
     window.removeEventListener('agy-star-motion-command', onCommand);
+    window.removeEventListener('agy-star-perf-mode', onPerfModeEvent);
     canvas?.remove();
     sheenCanvas?.remove();
     whiteoutEl?.remove();
@@ -3130,6 +3171,7 @@
     window.addEventListener('resize', onResize);
     if (standalone) window.addEventListener('keydown', onStandaloneShortcut);
     window.addEventListener('agy-star-motion-command', onCommand);
+    window.addEventListener('agy-star-perf-mode', onPerfModeEvent);
 
     syncState();
     retryTimer = setInterval(syncState, 1600);
@@ -3142,6 +3184,7 @@
     destroy,
     setMode,
     getMode: () => prefs.mode,
+    getPerfMode: () => perfMode,
     setRecordWhiteout,
     triggerComet: triggerCometNow,
     triggerSevenStar: triggerSevenStarNow,
