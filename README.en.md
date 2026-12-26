@@ -2,11 +2,11 @@
 
 # ✦ Antigravity Starlight Suite
 
-**Non-invasive `v0.4.0-rc1` Live Animated Character Wallpaper (`Midnight Live` 1080p) + Official `zh-CN` Slogan & Compositor Anti-Flicker Polish, Dynamic Composer Dioramas + 5-Act Cinema Showcase + Live Quota Weather, 110+ Line Multi-Context 6-State Pet, `Antigravity, GO!!!` Launch Splash, Starburst Comet Engine, Reasoning Effort Slider & Optional Legacy `zh-CN` Pack for Google Antigravity**
+**Non-invasive `v0.4.0-rc2` Zero-Thrash 120Hz Performance Overhaul + Physically Isolated Live Character Wallpaper + 3-Tier Visual Smoothness & Battery Switcher + Stage Mode, Dynamic Composer Dioramas, 110+ Line 6-State Pet, `Antigravity, GO!!!` Splash, Starburst Comet Engine & Optional Legacy `zh-CN` Pack for Google Antigravity**
 
 > **License Scope**: Code is **MIT** / Character & artwork assets are **non-commercial** (see [`NOTICE.md`](./NOTICE.md)) · **Security**: Both local CDP and the live-wallpaper media server bind strictly to **`127.0.0.1`** (never exposed to LAN or Internet)
 
-[![Version](https://img.shields.io/badge/Pre--Release-v0.4.0--rc1_Live_Character_Wallpaper_%2B_Polish-8b5cf6.svg)](#v040-rc1-live--roadmap)
+[![Version](https://img.shields.io/badge/Pre--Release-v0.4.0--rc2_120Hz_Perf_Overhaul_%2B_3--Tier_Battery-8b5cf6.svg)](#v040-rc2-live--roadmap)
 [![License: MIT](https://img.shields.io/badge/License-MIT_(Code)-7c5cff.svg)](./LICENSE)
 [![Zero Invasive](https://img.shields.io/badge/Injection-100%25_Zero--Invasive_CDP-38bdf8.svg)](#how-it-works)
 [![i18n](https://img.shields.io/badge/Localization-Optional_Legacy_%2F_Fallback_zh--CN-f472b6.svg)](#installation)
@@ -44,7 +44,7 @@ English | [简体中文](./README.md)
 
 ---
 
-## ✨ What's Inside (`v0.4.0-rc1`)
+## ✨ What's Inside (`v0.4.0-rc2`)
 
 One zero-dependency, **100% non-invasive** suite that transforms Google Antigravity's desktop UI via local Chrome DevTools Protocol (CDP) runtime injection — **never touching `Antigravity.app`, `Antigravity.exe`, or `app.asar`**.
 
@@ -182,7 +182,17 @@ node scripts/launch-starlight.mjs --bundle dist/custom.js
 
 ---
 
-## 🗺️ `v0.4.0-rc1` Live & Roadmap
+## 🗺️ `v0.4.0-rc2` Live & Roadmap
+
+- ✅ **⚡ `v0.4.0-rc2` 120Hz Performance Overhaul & 3-Tier Smoothness/Battery Switcher Live**:
+  - **Zero-Thrash Composer Engine (`star-composer.js` V35)**: eliminated per-frame 120Hz `findActiveComposer` layout thrashing and every-120ms 9-point `elementsFromPoint` piercing scans via dirty-flagged `ResizeObserver` + prose-filtered `MutationObserver`, slashing idle main-window JS activity from `36.9%` to `9.5%`;
+  - **Physically Isolated Right-44% Live Wallpaper Canvas (`star-skin.js` V15_38)**: maps only the right `56%–100%` character strip via exact sub-pixel `object-fit: cover` math (`contain: strict`, `desynchronized: true` GPU path, `videoFramePending` concurrency lock, and hot-reload `refreshMedia()`), preventing left/center chat `backdrop-filter` layers from invalidating every video frame and restoring full **120Hz ProMotion** smoothness;
+  - **New 3-Tier "Visual smoothness & battery" Switcher (100% Frosted Glass Preserved Across All Tiers)**:
+    - **`Max`**: native 120Hz everywhere + `2.0×` live wallpaper canvas + relaxed `8–10s` blur pause;
+    - **`Balanced` (Default / Recommended)**: 120Hz active / jitter-free 60Hz daily + `1.5×` live wallpaper + `1.5–3.5s` blur pause;
+    - **`Eco`**: 90Hz active / 30Hz idle + `1.0×` live wallpaper (`-75%` pixel copies) + `0.3s` instant blur pause + lower pet poll rate;
+    - **Recording Lock**: entering **Showcase Mode** or **Composer Stage Mode** automatically locks **native 120Hz + blur-pause immunity** across all tiers;
+  - **Stage Mode Polish & Stray-Injection Guards**: upgraded 1-click Play/Replay `🎬 Stage` mode with explicit exit (`Esc` / `✕ Exit Stage`), fixed sidebar toggle misfiring on plugin `⋮` menus, added protocol guards across all 4 scripts, and extended `launch-starlight.mjs` target matching for localized Chinese titles.
 
 - ✅ **🎬 `v0.4.0-rc1` Pre-Release Live**:
   - **First Live Character Wallpaper (`Midnight Live` · `a-dark-live`)**: 1080p animated character loop powered by offscreen `<video>` decoding + right-character feathered `<canvas>` compositing (100% lossless left sky, zero macOS Electron color-shift, auto-pause when unfocused) with a built-in zero-dependency `127.0.0.1` loopback HTTP Range server in `launch-starlight.mjs` (macOS & Windows ready);
