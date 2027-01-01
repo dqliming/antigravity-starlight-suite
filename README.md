@@ -4,11 +4,11 @@
 
 **只需一个零侵入套件，让你刚下的反重力，不再“反人类”。**
 
-> **一站式零侵入整合**：🎬 **`v0.4.0-rc2` 重磅功耗与帧率革命（0 回流输入栏引擎 + 动态壁纸右侧 44% 物理隔离 120Hz 满血 + 全组件「美观度与省电性」三档实时切换 + 演出模式防误点一键重播）** · 🌌 **「暗紫·动态版」1080p 动态人物壁纸 & 动态星穹输入栏（星轨月台 × 紫雾星山）** · 🐱 **110+ 句立体洗牌语录 6 态猫娘桌宠** · 🚀 **内置 `Antigravity, GO!!!` 启动动画** · ☄️ **星爆巨彗星 & 观赏片场** · 🇨🇳 **可选简体中文兼容补充包**（`--with-zh` / `-WithZh`，官方已内置简体中文，默认无需开启） · 🧠 **思考力度条**
+> **一站式零侵入整合**：✨ **`v0.4.0-rc3` 授权/提问卡片零闪烁磨砂玻璃 & Antigravity 2.43.1 暗色主题兼容修复（感谢社区贡献者 `@191qwq`）** · ⚡ **`v0.4.0-rc2` 120Hz 性能重构 + 三档「美观度与省电性」开关** · 🌌 **「暗紫·动态版」1080p 动态人物壁纸 & 动态星穹输入栏（星轨月台 × 紫雾星山）** · 🐱 **110+ 句立体洗牌语录 6 态猫娘桌宠** · 🚀 **内置 `Antigravity, GO!!!` 启动动画** · ☄️ **星爆巨彗星 & 观赏片场** · 🇨🇳 **可选简体中文兼容补充包**（`--with-zh` / `-WithZh`，官方已内置简体中文，默认无需开启） · 🧠 **思考力度条**
 >
 > **许可说明**：代码 MIT / 美术素材非商业（详见 [`NOTICE.md`](./NOTICE.md)） · **安全说明**：CDP 调试端口与动态壁纸媒体服务均仅监听本机 `127.0.0.1`（不对外网或局域网开放）
 
-[![Version](https://img.shields.io/badge/预发布-v0.4.0--rc2_120Hz性能重构_%2B_三档省电开关-8b5cf6.svg)](#v040-rc2-已落地--后续演进路线)
+[![Version](https://img.shields.io/badge/预发布-v0.4.0--rc3_授权卡片零闪烁磨砂_%2B_120Hz重构-8b5cf6.svg)](#v040-rc3-已落地--后续演进路线)
 [![License: MIT](https://img.shields.io/badge/License-MIT_(仅原创代码)-7c5cff.svg)](./LICENSE)
 [![零侵入](https://img.shields.io/badge/注入方式-100%25_零侵入_CDP-38bdf8.svg)](#零侵入原理解释)
 [![中文汉化](https://img.shields.io/badge/中文补充包-旧版兼容_%2F_漏译补充_(默认关闭)-f472b6.svg)](#一键安装指南)
@@ -46,7 +46,7 @@
 
 ---
 
-## ✨ 核心特性（`v0.4.0-rc2` 预发布版）
+## ✨ 核心特性（`v0.4.0-rc3` 预发布版）
 
 全程 **零第三方依赖（无需 `npm install`）**、**100% 零侵入运行**（绝不改动 `Antigravity.app` / `Antigravity.exe` / `app.asar` 官方核心文件），官方随便升级，随时一键还原。
 
@@ -187,7 +187,11 @@ powershell -ExecutionPolicy Bypass -File .\windows\build-installer.ps1
 
 ---
 
-## 🗺️ `v0.4.0-rc2` 已落地 & 后续演进路线
+## 🗺️ `v0.4.0-rc3` 已落地 & 后续演进路线
+
+- ✅ **🪟 `v0.4.0-rc3` 授权/提问卡片零闪烁磨砂玻璃 & Antigravity 2.43.1 适配已上线**（PR [#13](https://github.com/dqliming/antigravity-starlight-suite/pull/13)，特别鸣谢社区贡献者 `@191qwq`）：
+  - **首帧零闪烁统一磨砂玻璃（`core/star-task-popovers.css`）**：为权限授权 / 提问接管卡片（`.agy-takeover-card`、`.agy-dialog`、`[role="alertdialog"]`）补齐 0ms 纯 CSS 首帧磨砂覆盖与深/浅壁纸双套 `--agy-takeover-*` 配色，彻底根治 Windows / Antigravity 2.43.1 深色主题下卡片弹出「先闪黑后变白」的问题，同时保留单层命令框质感与原生按钮高对比度；
+  - **DOM 扫描白名单护航 & `<body>` 暗色类检测（`core/star-skin.js`）**：将授权卡片与对话框节点纳入 `PROTECT_SEL` 避免挂载后误重算，`detectAppDark()` 补充识别挂载在 `<body>` 上的暗/浅色主题类名，并锁死浮层 `transition-property: opacity, transform` 杜绝背景色过渡闪变。
 
 - ✅ **⚡ `v0.4.0-rc2` 性能功耗大重构 + 三档「美观度与省电性」开关已上线**：
   - **彻底消灭输入栏 120Hz 强制同步回流与暴力穿刺扫描（`star-composer.js` V35）**：砍掉每帧 `findActiveComposer` + 每 `120ms` 9 点 `elementsFromPoint` 穿刺扫描，改为 `ResizeObserver` + 脏标记事件驱动（跳过 AI 聊天正文流式吐字），待机主窗口 JS 活跃度从 `36.9%` 直降至 `9.5%`；
