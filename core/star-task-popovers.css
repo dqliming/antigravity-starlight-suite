@@ -5,6 +5,12 @@ html.agy-star-on {
   --agy-task-muted: #5e4c78;
   --agy-task-edge: rgba(120, 89, 180, .32);
   --agy-task-shadow: rgba(60, 37, 105, .28);
+  --agy-takeover-top: rgba(250, 245, 255, .90);
+  --agy-takeover-bottom: rgba(235, 226, 253, .88);
+  --agy-takeover-edge: rgba(124, 92, 186, .34);
+  --agy-takeover-inset: rgba(255, 255, 255, .62);
+  --agy-takeover-option-bg: rgba(142, 112, 224, .08);
+  --agy-takeover-option-hover: rgba(142, 112, 224, .16);
 }
 
 html.agy-star-on:is(
@@ -17,6 +23,12 @@ html.agy-star-on:is(
   --agy-task-muted: #d1c0e9;
   --agy-task-edge: rgba(195, 162, 245, .35);
   --agy-task-shadow: rgba(10, 4, 26, .60);
+  --agy-takeover-top: rgba(42, 27, 68, .86);
+  --agy-takeover-bottom: rgba(20, 14, 38, .88);
+  --agy-takeover-edge: rgba(195, 162, 245, .36);
+  --agy-takeover-inset: rgba(14, 10, 28, .58);
+  --agy-takeover-option-bg: rgba(176, 148, 255, .10);
+  --agy-takeover-option-hover: rgba(176, 148, 255, .20);
 }
 
 /* The overview can open as a dropdown, a single overlay, or a group of cards. */
@@ -60,4 +72,99 @@ html.agy-star-on :is([data-testid="battle-overview-dropdown"], [data-testid="ove
 
 html.agy-star-on .compact-tooltip[role="tooltip"] {
   box-shadow: 0 4px 15px var(--agy-task-shadow) !important;
+}
+
+/* Unified frosted glass for permission, approval & question takeover cards (frame-0, zero black-to-white flash) */
+html.agy-star-on .agy-takeover-frame {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  transition-property: opacity, transform !important;
+}
+
+html.agy-star-on :is(
+  .agy-takeover-card,
+  .agy-dialog:not([class*="rounded-none"]),
+  [role="alertdialog"]
+) {
+  --background: transparent;
+  --card: var(--agy-takeover-bottom);
+  --popover: var(--agy-takeover-bottom);
+  --onyx-raised: var(--agy-takeover-bottom);
+  --glass: var(--agy-takeover-top);
+  --glass-border: var(--agy-takeover-edge);
+  --glass-highlight: rgba(255, 255, 255, .14);
+  --foreground: var(--agy-task-ink);
+  --secondary-foreground: var(--agy-task-ink);
+  --muted-foreground: var(--agy-task-muted);
+  --border: var(--agy-takeover-edge);
+  --secondary: var(--agy-takeover-option-bg);
+  background: linear-gradient(155deg, var(--agy-takeover-top), var(--agy-takeover-bottom)) !important;
+  background-color: var(--agy-takeover-top) !important;
+  backdrop-filter: blur(22px) saturate(130%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(130%) !important;
+  border: 1px solid var(--agy-takeover-edge) !important;
+  box-shadow: 0 12px 32px var(--agy-task-shadow), inset 0 1px rgba(255, 255, 255, .14) !important;
+  color: var(--agy-task-ink) !important;
+  transition-property: opacity, transform !important;
+}
+
+/* Prevent nested opaque white/black shells inside takeover cards from flashing */
+html.agy-star-on .agy-takeover-card :is(.bg-background, .bg-card, .bg-popover, .bg-white, .surface-composer-card):not(button):not([role="button"]) {
+  background-color: transparent !important;
+  background-image: none !important;
+  transition-property: opacity, transform !important;
+}
+
+html.agy-star-on .agy-takeover-card :is(
+  div:has(> [data-testid="permission-target-editor"]),
+  pre
+) {
+  background-color: var(--agy-takeover-inset) !important;
+  background-image: none !important;
+  border: 1px solid var(--agy-takeover-edge) !important;
+  color: var(--agy-task-ink) !important;
+  transition-property: opacity, transform !important;
+}
+
+html.agy-star-on .agy-takeover-card [data-testid="permission-target-editor"] {
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  color: var(--agy-task-ink) !important;
+  transition-property: opacity, transform !important;
+}
+
+html.agy-star-on .agy-takeover-card :is(
+  [data-testid="ask-question-option"],
+  label:has([data-testid="ask-question-writein"])
+) {
+  background-color: var(--agy-takeover-option-bg) !important;
+  border-color: var(--agy-takeover-edge) !important;
+  color: var(--agy-task-ink) !important;
+  transition-property: opacity, transform, background-color, border-color !important;
+}
+
+html.agy-star-on .agy-takeover-card :is(
+  [data-testid="ask-question-option"]:hover,
+  label:has([data-testid="ask-question-writein"]):hover
+) {
+  background-color: var(--agy-takeover-option-hover) !important;
+}
+
+html.agy-star-on :is(.agy-takeover-card, .agy-dialog, [role="alertdialog"]) :is(.text-foreground, .text-secondary-foreground) {
+  color: var(--agy-task-ink) !important;
+}
+
+html.agy-star-on :is(.agy-takeover-card, .agy-dialog, [role="alertdialog"]) .text-muted-foreground {
+  color: var(--agy-task-muted) !important;
+}
+
+html.agy-star-on .agy-takeover-card :is(input, textarea, [contenteditable="true"]) {
+  color: var(--agy-task-ink) !important;
+}
+
+html.agy-star-on .agy-takeover-card :is(input, textarea)::placeholder {
+  color: var(--agy-task-muted) !important;
+  opacity: 0.78 !important;
 }
