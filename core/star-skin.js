@@ -150,7 +150,7 @@
   let browserCutoutRaf = 0;
   let browserClickTimer = 0;
 
-  const PROTECT_SEL = '.xterm,.integrated-terminal,[role="dialog"],[role="menu"],[role="listbox"],[data-agy-star-ui],[data-testid="model-selector-panel"],.ces-ag-section,.ces-root,.ces-set,#agy-star-splash,#agy-star-splash *';
+  const PROTECT_SEL = '.xterm,.integrated-terminal,[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"],.agy-takeover-card,.agy-takeover-frame,.agy-dialog,[data-testid="permission-target-editor"],[data-agy-star-ui],[data-testid="model-selector-panel"],.ces-ag-section,.ces-root,.ces-set,#agy-star-splash,#agy-star-splash *';
 
   function mark(el, attr) {
     if (!el.hasAttribute(attr)) {
@@ -178,6 +178,9 @@
     const dt = (html.getAttribute('data-theme') || '').toLowerCase();
     if (dt === 'dark' || /\bdark\b/.test(cls)) return true;
     if (dt === 'light' || /\blight\b/.test(cls)) return false;
+    const bodyCls = (document.body?.className || '').toLowerCase();
+    if (/\b(?:dark|dark-theme|theme-dark)\b/.test(bodyCls)) return true;
+    if (/\b(?:light|light-theme|theme-light)\b/.test(bodyCls)) return false;
 
     const sampleEl = document.body || root;
     if (sampleEl) {
@@ -400,11 +403,12 @@
       }
 
       /* Popovers, dropdowns & Settings dialogs */
-      html.agy-star-on :is([role="dialog"], [role="menu"], [role="listbox"]) {
+      html.agy-star-on :is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]) {
         background-color: var(--agy-star-popover-bg) !important;
         backdrop-filter: blur(24px) saturate(130%) !important;
         -webkit-backdrop-filter: blur(24px) saturate(130%) !important;
         border-color: var(--agy-star-border) !important;
+        transition-property: opacity, transform !important;
       }
 
       /* Main conversation sheet & its parent/dot-rail wrappers: ZERO border, ring, or white backdrop */
