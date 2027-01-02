@@ -1096,8 +1096,42 @@
     }
   }
 
+  function resolveMountHost() {
+    // Mount inside #root/#app when safe (no transform/filter) so both in-root popovers (z-50)
+    // and body portals (Model picker, Usage card, Slash menu) naturally stack ABOVE the diorama!
+    let mountHost = document.body;
+    const appRoot = document.querySelector('#root, #app');
+    if (appRoot) {
+      try {
+        const rcs = getComputedStyle(appRoot);
+        if ((!rcs.transform || rcs.transform === 'none') && (!rcs.filter || rcs.filter === 'none')) {
+          mountHost = appRoot;
+        }
+      } catch (_) {}
+    }
+    return mountHost;
+  }
+
+  function ensureStageMounted() {
+    ensureStyle();
+    if (stageEl && stageEl.isConnected) return true;
+    const host = resolveMountHost();
+    if (!host) return false;
+    if (stageEl) {
+      host.appendChild(stageEl);
+      return true;
+    }
+    buildDOM();
+    return Boolean(stageEl && stageEl.isConnected);
+  }
+
   function buildDOM() {
     if (stageEl && stageEl.isConnected) return;
+    if (stageEl) {
+      const host = resolveMountHost();
+      if (host) host.appendChild(stageEl);
+      return;
+    }
     stageEl = document.createElement('div');
     stageEl.id = 'agy-star-composer-stage';
     stageEl.setAttribute('data-agy-star-ui', '1');
@@ -1111,19 +1145,8 @@
     stageEl.appendChild(sceneWrapEl);
     stageEl.appendChild(canvasEl);
 
-    // Mount inside #root/#app when safe (no transform/filter) so both in-root popovers (z-50)
-    // and body portals (Model picker, Usage card, Slash menu) naturally stack ABOVE the diorama!
-    let mountHost = document.body;
-    const appRoot = document.querySelector('#root, #app');
-    if (appRoot) {
-      try {
-        const rcs = getComputedStyle(appRoot);
-        if ((!rcs.transform || rcs.transform === 'none') && (!rcs.filter || rcs.filter === 'none')) {
-          mountHost = appRoot;
-        }
-      } catch (_) {}
-    }
-    mountHost.appendChild(stageEl);
+    const mountHost = resolveMountHost();
+    if (mountHost) mountHost.appendChild(stageEl);
 
     ctx = canvasEl.getContext('2d');
     applyThemeClass(true);
@@ -1336,7 +1359,18 @@
   let lastMidOp = '';
 
   function syncGeometry(force = false) {
-    if (!stageEl || prefs.preset === 'off') return false;
+    if (prefs.preset === 'off') return false;
+    if (!stageEl || !stageEl.isConnected) {
+      if (!ensureStageMounted()) return false;
+      geomDirty = true;
+      dockDirty = true;
+      lastStageLeft = NaN;
+      lastStageTop = NaN;
+      lastStageW = NaN;
+      lastStageH = NaN;
+      lastMidOp = '';
+      visibleNow = false;
+    }
     const now = performance.now();
     if (!force && !geomDirty && !dockDirty && composerEl && composerEl.isConnected && visibleNow && (now - lastGeomVerifyAt) < 2200) {
       return true;
