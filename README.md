@@ -4,11 +4,11 @@
 
 **只需一个零侵入套件，让你刚下的反重力，不再“反人类”。**
 
-> **一站式零侵入整合**：✨ **`v0.4.0-rc3` 授权/提问卡片零闪烁磨砂玻璃 & Antigravity 2.43.1 暗色主题兼容修复（感谢社区贡献者 `@191qwq`）** · ⚡ **`v0.4.0-rc2` 120Hz 性能重构 + 三档「美观度与省电性」开关** · 🌌 **「暗紫·动态版」1080p 动态人物壁纸 & 动态星穹输入栏（星轨月台 × 紫雾星山）** · 🐱 **110+ 句立体洗牌语录 6 态猫娘桌宠** · 🚀 **内置 `Antigravity, GO!!!` 启动动画** · ☄️ **星爆巨彗星 & 观赏片场** · 🇨🇳 **可选简体中文兼容补充包**（`--with-zh` / `-WithZh`，官方已内置简体中文，默认无需开启） · 🧠 **思考力度条**
+> **一站式零侵入整合**：🛠️ **`v0.4.0-rc4` 输入栏微缩景冷启动防卸载自愈修复** · ✨ **`v0.4.0-rc3` 授权/提问卡片零闪烁磨砂玻璃 & Antigravity 2.43.1 暗色主题兼容（`@191qwq`）** · ⚡ **`v0.4.0-rc2` 120Hz 性能重构 + 三档「美观度与省电性」开关** · 🌌 **「暗紫·动态版」1080p 动态人物壁纸 & 动态星穹输入栏（星轨月台 × 紫雾星山）** · 🐱 **110+ 句立体洗牌语录 6 态猫娘桌宠** · 🚀 **内置 `Antigravity, GO!!!` 启动动画** · ☄️ **星爆巨彗星 & 观赏片场** · 🇨🇳 **可选简体中文兼容补充包**（`--with-zh` / `-WithZh`，官方已内置简体中文，默认无需开启） · 🧠 **思考力度条**
 >
 > **许可说明**：代码 MIT / 美术素材非商业（详见 [`NOTICE.md`](./NOTICE.md)） · **安全说明**：CDP 调试端口与动态壁纸媒体服务均仅监听本机 `127.0.0.1`（不对外网或局域网开放）
 
-[![Version](https://img.shields.io/badge/预发布-v0.4.0--rc3_授权卡片零闪烁磨砂_%2B_120Hz重构-8b5cf6.svg)](#v040-rc3-已落地--后续演进路线)
+[![Version](https://img.shields.io/badge/预发布-v0.4.0--rc4_冷启动输入栏自愈修复_%2B_零闪烁磨砂-8b5cf6.svg)](#v040-rc4-已落地--后续演进路线)
 [![License: MIT](https://img.shields.io/badge/License-MIT_(仅原创代码)-7c5cff.svg)](./LICENSE)
 [![零侵入](https://img.shields.io/badge/注入方式-100%25_零侵入_CDP-38bdf8.svg)](#零侵入原理解释)
 [![中文汉化](https://img.shields.io/badge/中文补充包-旧版兼容_%2F_漏译补充_(默认关闭)-f472b6.svg)](#一键安装指南)
@@ -46,7 +46,7 @@
 
 ---
 
-## ✨ 核心特性（`v0.4.0-rc3` 预发布版）
+## ✨ 核心特性（`v0.4.0-rc4` 预发布版）
 
 全程 **零第三方依赖（无需 `npm install`）**、**100% 零侵入运行**（绝不改动 `Antigravity.app` / `Antigravity.exe` / `app.asar` 官方核心文件），官方随便升级，随时一键还原。
 
@@ -187,7 +187,10 @@ powershell -ExecutionPolicy Bypass -File .\windows\build-installer.ps1
 
 ---
 
-## 🗺️ `v0.4.0-rc3` 已落地 & 后续演进路线
+## 🗺️ `v0.4.0-rc4` 已落地 & 后续演进路线
+
+- ✅ **🛠️ `v0.4.0-rc4` 输入栏微缩景冷启动自动重挂修复已上线**：
+  - **彻底根治冷启动输入栏微缩景偶发/必现消失（`core/star-composer.js`）**：修复 CDP `Page.addScriptToEvaluateOnNewDocument` 在 React 首次挂载清空 `#root` 之前注入时，舞台容器 `#agy-star-composer-stage` 被 React 清除后因缺少 `isConnected` 检查而不再显示的竞态 Bug；新增 `resolveMountHost()` 与 `ensureStageMounted()`，在 `syncGeometry()` 检测到舞台脱离 DOM 时 `<16ms` 内自动无感重新挂载与对齐（常态零性能开销）。
 
 - ✅ **🪟 `v0.4.0-rc3` 授权/提问卡片零闪烁磨砂玻璃 & Antigravity 2.43.1 适配已上线**（PR [#13](https://github.com/dqliming/antigravity-starlight-suite/pull/13)，特别鸣谢社区贡献者 `@191qwq`）：
   - **首帧零闪烁统一磨砂玻璃（`core/star-task-popovers.css`）**：为权限授权 / 提问接管卡片（`.agy-takeover-card`、`.agy-dialog`、`[role="alertdialog"]`）补齐 0ms 纯 CSS 首帧磨砂覆盖与深/浅壁纸双套 `--agy-takeover-*` 配色，彻底根治 Windows / Antigravity 2.43.1 深色主题下卡片弹出「先闪黑后变白」的问题，同时保留单层命令框质感与原生按钮高对比度；

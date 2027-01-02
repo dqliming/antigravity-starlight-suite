@@ -2,11 +2,11 @@
 
 # ✦ Antigravity Starlight Suite
 
-**Non-invasive `v0.4.0-rc3` Zero-Flash Frosted Glass Takeover Cards & Antigravity 2.43.1 Fix + Zero-Thrash 120Hz Performance Overhaul + Physically Isolated Live Character Wallpaper + 3-Tier Visual Smoothness & Battery Switcher + Stage Mode, Dynamic Composer Dioramas, 110+ Line 6-State Pet, `Antigravity, GO!!!` Splash, Starburst Comet Engine & Optional Legacy `zh-CN` Pack for Google Antigravity**
+**Non-invasive `v0.4.0-rc4` Cold-Boot Composer Diorama Self-Heal Fix + Zero-Flash Frosted Glass Takeover Cards & Antigravity 2.43.1 Fix + Zero-Thrash 120Hz Performance Overhaul + Physically Isolated Live Character Wallpaper + 3-Tier Visual Smoothness & Battery Switcher + Stage Mode, Dynamic Composer Dioramas, 110+ Line 6-State Pet, `Antigravity, GO!!!` Splash, Starburst Comet Engine & Optional Legacy `zh-CN` Pack for Google Antigravity**
 
 > **License Scope**: Code is **MIT** / Character & artwork assets are **non-commercial** (see [`NOTICE.md`](./NOTICE.md)) · **Security**: Both local CDP and the live-wallpaper media server bind strictly to **`127.0.0.1`** (never exposed to LAN or Internet)
 
-[![Version](https://img.shields.io/badge/Pre--Release-v0.4.0--rc3_Zero--Flash_Takeover_Glass_%2B_120Hz-8b5cf6.svg)](#v040-rc3-live--roadmap)
+[![Version](https://img.shields.io/badge/Pre--Release-v0.4.0--rc4_Cold--Boot_Diorama_Fix_%2B_Zero--Flash-8b5cf6.svg)](#v040-rc4-live--roadmap)
 [![License: MIT](https://img.shields.io/badge/License-MIT_(Code)-7c5cff.svg)](./LICENSE)
 [![Zero Invasive](https://img.shields.io/badge/Injection-100%25_Zero--Invasive_CDP-38bdf8.svg)](#how-it-works)
 [![i18n](https://img.shields.io/badge/Localization-Optional_Legacy_%2F_Fallback_zh--CN-f472b6.svg)](#installation)
@@ -44,7 +44,7 @@ English | [简体中文](./README.md)
 
 ---
 
-## ✨ What's Inside (`v0.4.0-rc3`)
+## ✨ What's Inside (`v0.4.0-rc4`)
 
 One zero-dependency, **100% non-invasive** suite that transforms Google Antigravity's desktop UI via local Chrome DevTools Protocol (CDP) runtime injection — **never touching `Antigravity.app`, `Antigravity.exe`, or `app.asar`**.
 
@@ -182,7 +182,10 @@ node scripts/launch-starlight.mjs --bundle dist/custom.js
 
 ---
 
-## 🗺️ `v0.4.0-rc3` Live & Roadmap
+## 🗺️ `v0.4.0-rc4` Live & Roadmap
+
+- ✅ **🛠️ `v0.4.0-rc4` Cold-Boot Composer Diorama Auto-Remount Fix Live**:
+  - **Fix Missing Composer Diorama on Cold Boot (`core/star-composer.js`)**: fixes a startup race where `Page.addScriptToEvaluateOnNewDocument` mounts `#agy-star-composer-stage` inside `#root` before React's initial render clears `#root`, leaving the stage detached because `syncGeometry()` previously didn't check `stageEl.isConnected`; adds `resolveMountHost()` and `ensureStageMounted()` to seamlessly re-attach and resync the stage within one frame (`<16ms`, zero steady-state overhead).
 
 - ✅ **🪟 `v0.4.0-rc3` Zero-Flash Frosted Glass Takeover Cards & Antigravity 2.43.1 Fix Live** (PR [#13](https://github.com/dqliming/antigravity-starlight-suite/pull/13), huge thanks to `@191qwq`):
   - **Frame-0 Unified Frosted Glass (`core/star-task-popovers.css`)**: introduces `--agy-takeover-*` light/dark glass tokens and frame-0 CSS overrides for `.agy-takeover-card`, `.agy-dialog`, and `[role="alertdialog"]`, eliminating the black-to-white flash on Windows / Antigravity 2.43.1 dark mode while preserving crisp single-layer command/path insets and native button contrast;
